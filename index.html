@@ -918,8 +918,13 @@
         <button type="button" class="tool-btn" id="btnCloseDriveFolderModal" onclick="QSMobileShell.closeDriveFolderModal()" style="border:none;">✕</button>
       </div>
       <div class="modal-field" style="display:flex; gap:8px;">
-        <input type="text" id="driveFolderSearchInput" class="modal-input" placeholder="폴더 검색..." oninput="QSMobileShell.filterDriveFolders()">
-        <button type="button" class="tool-btn ghost" id="btnRefreshDriveFolders" onclick="QSMobileShell.openDriveFolderPicker()">새로고침</button>
+        <input type="text" id="driveFolderSearchInput" class="modal-input" placeholder="폴더 검색..." oninput="QSMobileShell.filterDriveFolders()" onkeydown="if(event.key==='Enter') QSMobileShell.refreshCurrentDriveFolder(true)">
+        <button type="button" class="tool-btn ghost" id="btnRefreshDriveFolders" onclick="QSMobileShell.refreshCurrentDriveFolder(true)">새로고침</button>
+      </div>
+      <div class="drive-folder-nav">
+        <button type="button" class="tool-btn ghost" id="btnDriveFolderUp" onclick="QSMobileShell.navigateDriveFolderUp()" disabled>← 상위</button>
+        <span class="drive-folder-crumb" id="driveFolderBreadcrumb">내 드라이브</span>
+        <button type="button" class="tool-btn cta" id="btnSelectCurrentDriveFolder" onclick="QSMobileShell.selectCurrentDriveFolder()" disabled>이 폴더 선택</button>
       </div>
       <div class="file-list-container" id="driveFolderList" style="max-height:260px; border:1px solid var(--border-specular); border-radius:8px;"></div>
       <div class="modal-actions">

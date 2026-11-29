@@ -33,11 +33,27 @@
   let coverMemoState = 'collapsed'; // 'collapsed' | 'half' | 'full'
   let conflictResolver = null;
   let cachedDriveFolders = [];
+  let driveFolderStack = [{ id: 'root', name: '내 드라이브' }];
+  let driveFolderSearchTimer = null;
   let pendingAutosaveDraft = null;
+  let lastViewportWidth = window.innerWidth;
   let baseViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
   function $(id) {
     return document.getElementById(id);
+  }
+
+  function isTextInputFocused() {
+    const el = document.activeElement;
+    if (!el) return false;
+    if (el.id === 'memoText' || el.id === 'canvasTextEditor' || el.isContentEditable || el.tagName === 'TEXTAREA') {
+      return true;
+    }
+    if (el.tagName === 'INPUT') {
+      const nonText = ['checkbox', 'radio', 'range', 'color', 'button', 'submit', 'reset', 'file'];
+      return !nonText.includes((el.type || '').toLowerCase());
+    }
+    return false;
   }
 
   function getUiMode() {
@@ -86,6 +102,10 @@
     if (tier !== 'desktop') cl.add('tier-mobile');
     if (tier === 'fold' && w < 720) cl.add('fold-narrow');
     updateUiModeButtons();
+    if (!isTextInputFocused()) {
+      cl.remove('dock-hidden');
+    }
+    requestAnimationFrame(updateDockFades);
   }
 
   function setUiMode(mode) {
@@ -539,6 +559,30 @@
   /* ------------------------------------------------------------------------
      4. Virtual Keyboard & Memo Focus Dock Auto-Hide
      ------------------------------------------------------------------------ */
+  function syncViewportDockState() {
+    const curW = window.innerWidth;
+    const vvH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+    if (curW !== lastViewportWidth) {
+      lastViewportWidth = curW;
+      baseViewportHeight = vvH;
+    }
+
+    if (!isMobileViewport() || !isTextInputFocused()) {
+      baseViewportHeight = vvH;
+      document.body.classList.remove('dock-hidden');
+      return;
+    }
+
+    const diff = baseViewportHeight - vvH;
+    if (diff > 130) {
+      document.body.classList.add('dock-hidden');
+    } else {
+      baseViewportHeight = Math.max(baseViewportHeight, vvH);
+      document.body.classList.remove('dock-hidden');
+    }
+  }
+
   function initKeyboardAndMemoWatchers() {
     const memo = $('memoText');
     if (memo) {
@@ -549,28 +593,25 @@
         }
       });
       memo.addEventListener('blur', () => {
-        document.body.classList.remove('dock-hidden');
+        setTimeout(() => {
+          if (!isTextInputFocused()) document.body.classList.remove('dock-hidden');
+        }, 60);
       });
       memo.addEventListener('input', updateMemoLineCount);
     }
 
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', () => {
-        if (!isMobileViewport()) {
-          document.body.classList.remove('dock-hidden');
-          return;
-        }
-        const diff = baseViewportHeight - window.visualViewport.height;
-        if (diff > 130) {
-          document.body.classList.add('dock-hidden');
-        } else {
-          baseViewportHeight = Math.max(baseViewportHeight, window.visualViewport.height);
-          if (document.activeElement !== $('memoText')) {
-            document.body.classList.remove('dock-hidden');
-          }
-        }
-      });
+      window.visualViewport.addEventListener('resize', syncViewportDockState);
     }
+
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        lastViewportWidth = window.innerWidth;
+        baseViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        if (!isTextInputFocused()) document.body.classList.remove('dock-hidden');
+        applyTierClasses();
+      }, 80);
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -628,7 +669,7 @@
         text.textContent = 'Google Drive 연결됨';
       } else if (status.mode === 'local_folder' && status.localFolderName) {
         badge.classList.add('connected');
-        text.textContent = '로컬 폴더 연결됨';
+        text.textContent = status.isAuthenticated ? '로컬 폴더 (Drive 인증됨)' : '로컬 폴더 연결됨';
       } else {
         text.textContent = '로컬 드래프트';
       }
@@ -662,6 +703,10 @@
       }
       return;
     }
+    const status = window.QSStorage.getStatus?.();
+    if (!status?.driveFolderId) {
+      await openDriveFolderPicker();
+    }
     if (typeof window.refreshFolderFiles === 'function') window.refreshFolderFiles();
   }
 
@@ -671,59 +716,149 @@
     if (typeof window.refreshFolderFiles === 'function') window.refreshFolderFiles();
   }
 
-  async function openDriveFolderPicker() {
-    if (!window.QSStorage) return;
-    const modal = $('driveFolderModal');
-    const listEl = $('driveFolderList');
-    if (!modal || !listEl) return;
+  function updateDriveFolderNavUI(isSearching) {
+    const upBtn = $('btnDriveFolderUp');
+    const crumb = $('driveFolderBreadcrumb');
+    const selectCurBtn = $('btnSelectCurrentDriveFolder');
+    const isRoot = driveFolderStack.length <= 1;
+    if (upBtn) upBtn.disabled = Boolean(isSearching || isRoot);
+    if (selectCurBtn) selectCurBtn.disabled = Boolean(isSearching || isRoot);
+    if (crumb) {
+      crumb.textContent = isSearching
+        ? '전체 드라이브 검색 결과'
+        : driveFolderStack.map(item => item.name).join(' / ');
+    }
+  }
 
-    modal.classList.add('open');
+  async function applySelectedDriveFolder(folderId, folderName) {
+    if (!window.QSStorage) return;
+    await window.QSStorage.selectDriveFolder(folderId, folderName);
+    window.QSStorage.setActiveSource('gdrive');
+    closeDriveFolderModal();
+    if (typeof window.refreshFolderFiles === 'function') window.refreshFolderFiles();
+  }
+
+  async function loadDriveFolderLevel(queryText = '') {
+    const listEl = $('driveFolderList');
+    if (!listEl || !window.QSStorage) return;
+    const q = (queryText || '').trim();
+    const isSearching = Boolean(q);
+    updateDriveFolderNavUI(isSearching);
     listEl.textContent = 'Google Drive 폴더를 불러오는 중...';
 
-    const res = await window.QSStorage.listDriveFolders();
+    const current = driveFolderStack[driveFolderStack.length - 1] || { id: 'root', name: '내 드라이브' };
+    const res = await window.QSStorage.listDriveFolders(isSearching ? { query: q } : { parentId: current.id });
     if (!res?.ok) {
       listEl.textContent = res?.message || res?.reason || 'Drive 연결 후 폴더를 선택할 수 있습니다.';
       return;
     }
     cachedDriveFolders = res.folders || [];
-    renderDriveFolderList(cachedDriveFolders);
+    renderDriveFolderList(cachedDriveFolders, isSearching);
   }
 
-  function renderDriveFolderList(folders) {
+  async function openDriveFolderPicker() {
+    if (!window.QSStorage) return;
+    const modal = $('driveFolderModal');
+    if (!modal) return;
+
+    driveFolderStack = [{ id: 'root', name: '내 드라이브' }];
+    if ($('driveFolderSearchInput')) $('driveFolderSearchInput').value = '';
+    modal.classList.add('open');
+    await loadDriveFolderLevel('');
+  }
+
+  async function navigateDriveFolderUp() {
+    if (driveFolderStack.length <= 1) return;
+    driveFolderStack.pop();
+    if ($('driveFolderSearchInput')) $('driveFolderSearchInput').value = '';
+    await loadDriveFolderLevel('');
+  }
+
+  async function selectCurrentDriveFolder() {
+    if (driveFolderStack.length <= 1) return;
+    const current = driveFolderStack[driveFolderStack.length - 1];
+    await applySelectedDriveFolder(current.id, current.name);
+  }
+
+  async function refreshCurrentDriveFolder() {
+    const q = ($('driveFolderSearchInput')?.value || '').trim();
+    await loadDriveFolderLevel(q);
+  }
+
+  function renderDriveFolderList(folders, isSearching = false) {
     const listEl = $('driveFolderList');
     if (!listEl) return;
     listEl.innerHTML = '';
     if (!folders.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-folder-msg';
-      empty.textContent = '표시할 Google Drive 폴더가 없습니다.';
+      empty.textContent = isSearching ? '검색어와 일치하는 폴더가 없습니다.' : '하위 폴더가 없습니다. 상단 [이 폴더 선택]으로 지정할 수 있습니다.';
       listEl.appendChild(empty);
       return;
     }
     folders.forEach(folder => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'file-item';
+      const row = document.createElement('div');
+      row.className = 'file-item';
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+
       const info = document.createElement('div');
       info.className = 'file-item-info';
+
       const nameSpan = document.createElement('span');
       nameSpan.className = 'file-item-name';
       nameSpan.textContent = folder.name;
       info.appendChild(nameSpan);
-      btn.appendChild(info);
-      btn.onclick = async () => {
-        await window.QSStorage.selectDriveFolder(folder.id, folder.name);
-        window.QSStorage.setActiveSource('gdrive');
-        closeDriveFolderModal();
-        if (typeof window.refreshFolderFiles === 'function') window.refreshFolderFiles();
+
+      if (folder.parentName) {
+        const metaSpan = document.createElement('span');
+        metaSpan.className = 'file-item-meta';
+        metaSpan.textContent = `상위 폴더: ${folder.parentName}`;
+        info.appendChild(metaSpan);
+      }
+
+      const selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = 'tool-btn ghost';
+      selectBtn.textContent = '선택';
+      selectBtn.onclick = (e) => {
+        e.stopPropagation();
+        applySelectedDriveFolder(folder.id, folder.name);
       };
-      listEl.appendChild(btn);
+
+      row.appendChild(info);
+      row.appendChild(selectBtn);
+
+      const enterSubfolder = () => {
+        if (isSearching) {
+          driveFolderStack = [
+            { id: 'root', name: '내 드라이브' },
+            { id: folder.id, name: folder.name }
+          ];
+          if ($('driveFolderSearchInput')) $('driveFolderSearchInput').value = '';
+        } else {
+          driveFolderStack.push({ id: folder.id, name: folder.name });
+        }
+        loadDriveFolderLevel('');
+      };
+
+      row.onclick = enterSubfolder;
+      row.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          enterSubfolder();
+        }
+      };
+      listEl.appendChild(row);
     });
   }
 
   function filterDriveFolders() {
-    const q = ($('driveFolderSearchInput')?.value || '').trim().toLowerCase();
-    renderDriveFolderList(cachedDriveFolders.filter(f => (f.name || '').toLowerCase().includes(q)));
+    clearTimeout(driveFolderSearchTimer);
+    driveFolderSearchTimer = setTimeout(() => {
+      const q = ($('driveFolderSearchInput')?.value || '').trim();
+      loadDriveFolderLevel(q);
+    }, 250);
   }
 
   function closeDriveFolderModal() {
@@ -894,6 +1029,9 @@
     connectGoogleDrive,
     disconnectGoogleDrive,
     openDriveFolderPicker,
+    navigateDriveFolderUp,
+    selectCurrentDriveFolder,
+    refreshCurrentDriveFolder,
     filterDriveFolders,
     closeDriveFolderModal,
     openDriveConflictModal,

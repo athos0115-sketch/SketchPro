@@ -44,6 +44,10 @@
   let tokenClientId = '';
   let pendingTokenRequest = null;
 
+  let rootFolderId = null;
+  const folderNameCache = Object.create(null);
+  folderNameCache.root = '내 드라이브';
+
   const listeners = new Set();
 
   const callbacks = {
@@ -214,6 +218,9 @@
     writeLocalStorage(LS_FOLDER_ID, folderId || null);
     writeLocalStorage(LS_FOLDER_NAME, folderName || null);
     if (folderId) {
+      if (folderName) {
+        folderNameCache[folderId] = folderName;
+      }
       state.activeSource = 'gdrive';
       writeLocalStorage(LS_ACTIVE_SOURCE, 'gdrive');
     }
@@ -968,6 +975,10 @@
   async function disconnectDrive({ revoke = false } = {}) {
     const tokenToRevoke = accessToken;
     clearSessionToken();
+    rootFolderId = null;
+    Object.keys(folderNameCache).forEach((k) => {
+      if (k !== 'root') delete folderNameCache[k];
+    });
     if (revoke && tokenToRevoke && global.google?.accounts?.oauth2?.revoke) {
       await new Promise((resolve) => {
         try {
@@ -1065,29 +1076,125 @@
     return String(val || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   }
 
-  async function listDriveFolders({ query = '', pageToken = '' } = {}) {
+  async function resolveFolderParentNames(files) {
+    const uniqueMissing = [];
+    const seen = new Set();
+    for (const f of files) {
+      const pId = Array.isArray(f.parents) && f.parents[0] ? f.parents[0] : null;
+      if (pId && !(pId in folderNameCache) && !seen.has(pId)) {
+        seen.add(pId);
+        uniqueMissing.push(pId);
+        if (uniqueMissing.length >= 15) break;
+      }
+    }
+    if (uniqueMissing.length === 0) return;
+
+    const tasks = [];
+    if (!rootFolderId) {
+      tasks.push(
+        driveFetch(`${DRIVE_API_BASE}/files/root?fields=id`)
+          .then(async (res) => {
+            if (res.ok) {
+              const r = await res.response.json();
+              if (r && r.id) {
+                rootFolderId = r.id;
+                folderNameCache[r.id] = '내 드라이브';
+              }
+            }
+          })
+          .catch(() => {})
+      );
+    }
+
+    for (const pId of uniqueMissing) {
+      tasks.push(
+        driveFetch(`${DRIVE_API_BASE}/files/${encodeURIComponent(pId)}?fields=id,name`)
+          .then(async (res) => {
+            if (res.ok) {
+              const meta = await res.response.json();
+              if (meta && meta.id) {
+                folderNameCache[meta.id] = (rootFolderId && meta.id === rootFolderId)
+                  ? '내 드라이브'
+                  : (meta.name || null);
+              }
+            } else {
+              folderNameCache[pId] = null;
+            }
+          })
+          .catch(() => {
+            folderNameCache[pId] = null;
+          })
+      );
+    }
+
+    await Promise.all(tasks);
+    if (rootFolderId) {
+      folderNameCache[rootFolderId] = '내 드라이브';
+    }
+  }
+
+  async function listDriveFolders({ parentId = 'root', query = '', pageToken = '' } = {}) {
+    const effectiveParentId = (parentId && String(parentId).trim()) ? String(parentId).trim() : 'root';
+    const trimmed = String(query || '').trim();
     const clauses = [
       "mimeType = 'application/vnd.google-apps.folder'",
       'trashed = false'
     ];
-    const trimmed = String(query || '').trim();
     if (trimmed) {
       clauses.push(`name contains '${escapeDriveQuery(trimmed)}'`);
+    } else {
+      clauses.push(`'${escapeDriveQuery(effectiveParentId)}' in parents`);
     }
+
     const params = new URLSearchParams({
       q: clauses.join(' and '),
-      fields: 'nextPageToken,files(id,name,modifiedTime)',
+      fields: 'nextPageToken,files(id,name,parents,modifiedTime)',
       orderBy: 'name',
       pageSize: '100'
     });
     if (pageToken) params.set('pageToken', pageToken);
 
     const res = await driveFetch(`${DRIVE_API_BASE}/files?${params.toString()}`);
-    if (!res.ok) return { ...res, folders: [] };
+    if (!res.ok) return { ...res, folders: [], parentId: effectiveParentId };
     const data = await res.response.json();
+    const rawFiles = Array.isArray(data.files) ? data.files : [];
+
+    for (const f of rawFiles) {
+      if (f && f.id && f.name) {
+        folderNameCache[f.id] = f.name;
+      }
+    }
+
+    if (trimmed && rawFiles.length > 0) {
+      await resolveFolderParentNames(rawFiles);
+    }
+
+    const folders = rawFiles.map((f) => {
+      const parents = Array.isArray(f.parents) ? f.parents : [];
+      const firstParent = parents[0] || null;
+      let parentName = null;
+      if (firstParent && (firstParent in folderNameCache)) {
+        parentName = folderNameCache[firstParent];
+      } else if (!trimmed && (effectiveParentId in folderNameCache)) {
+        parentName = folderNameCache[effectiveParentId];
+      }
+      return {
+        id: f.id,
+        name: f.name,
+        parents,
+        parentName,
+        modifiedTime: f.modifiedTime || null
+      };
+    });
+
+    if (!trimmed) {
+      folders.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
+    }
+
     return {
       ok: true,
-      folders: Array.isArray(data.files) ? data.files : [],
+      folders,
+      parentId: effectiveParentId,
       nextPageToken: data.nextPageToken || null
     };
   }
