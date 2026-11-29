@@ -9,18 +9,8 @@
 
   const SWATCH_COLORS = ['#F2F3F5', '#E5484D', '#F06E35', '#F6C453', '#34D399', '#60A5FA', '#A78BFA'];
   const NUMBER_BADGES = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
-  const TOOL_LABELS = {
-    free: '선분',
-    rect: '사각형',
-    circle: '원형',
-    cloud: '구름마크',
-    arrow: '화살표',
-    darrow: '양방향',
-    dim: '치수선',
-    textbox: '텍스트상자',
-    number: '순번',
-    eraser: '지우개'
-  };
+  const SHAPE_LABELS = { rect: '도형: 사각형 ▾', circle: '도형: 원형 ▾', cloud: '도형: 구름 ▾' };
+  const ANNOT_LABELS = { arrow: '주석: 화살표 ▾', darrow: '주석: 양방향 ▾', dim: '주석: 치수선 ▾' };
 
   const UI_MODE_KEY = 'qs_ui_mode';
   const UI_MODE_ORDER = ['auto', 'mobile', 'desktop'];
@@ -320,6 +310,33 @@
     syncState();
   }
 
+  function pickShapeTool(shape) {
+    if (typeof window.switchMainMode === 'function') window.switchMainMode('draw');
+    if (typeof window.selectShapeTool === 'function') window.selectShapeTool(shape);
+    else if (typeof window.setDrawMode === 'function') window.setDrawMode(shape);
+    closeAllSheets();
+    syncState();
+  }
+
+  function pickAnnotTool(annot) {
+    if (typeof window.switchMainMode === 'function') window.switchMainMode('draw');
+    if (typeof window.selectAnnotTool === 'function') window.selectAnnotTool(annot);
+    else if (typeof window.setDrawMode === 'function') window.setDrawMode(annot);
+    closeAllSheets();
+    syncState();
+  }
+
+  function onMobTextboxClick() {
+    const alreadyTextbox = $('btnTabDraw')?.classList.contains('active') && $('btnModeTextbox')?.classList.contains('active');
+    if (alreadyTextbox) {
+      openSheet('mobileStyleSheet');
+      return;
+    }
+    if (typeof window.switchMainMode === 'function') window.switchMainMode('draw');
+    if (typeof window.setDrawMode === 'function') window.setDrawMode('textbox');
+    syncState();
+  }
+
   function setPenWidth(val) {
     const slider = $('penWidthSlider');
     if (slider) {
@@ -418,6 +435,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'tool-btn';
+        btn.dataset.mobNum = num;
         btn.textContent = num;
         btn.onclick = () => {
           const sel = $('numberSelect');
@@ -467,23 +485,26 @@
     if ($('mobDockDrawGroup')) $('mobDockDrawGroup').style.display = isSelect ? 'none' : 'inline-flex';
     if ($('mobDockSelectGroup')) $('mobDockSelectGroup').style.display = isSelect ? 'inline-flex' : 'none';
 
+    let activeShape = 'rect';
+    if ($('ddItemCircle')?.classList.contains('active')) activeShape = 'circle';
+    else if ($('ddItemCloud')?.classList.contains('active')) activeShape = 'cloud';
+
+    let activeAnnot = 'arrow';
+    if ($('ddItemDarrow')?.classList.contains('active')) activeAnnot = 'darrow';
+    else if ($('ddItemDim')?.classList.contains('active')) activeAnnot = 'dim';
+
     let activeTool = 'free';
     if ($('btnModeEraser')?.classList.contains('active')) activeTool = 'eraser';
     else if ($('btnModeTextbox')?.classList.contains('active')) activeTool = 'textbox';
     else if ($('btnModeNumber')?.classList.contains('active')) activeTool = 'number';
-    else if ($('btnGroupShape')?.classList.contains('active')) {
-      if ($('ddItemCircle')?.classList.contains('active')) activeTool = 'circle';
-      else if ($('ddItemCloud')?.classList.contains('active')) activeTool = 'cloud';
-      else activeTool = 'rect';
-    } else if ($('btnGroupAnnot')?.classList.contains('active')) {
-      if ($('ddItemDarrow')?.classList.contains('active')) activeTool = 'darrow';
-      else if ($('ddItemDim')?.classList.contains('active')) activeTool = 'dim';
-      else activeTool = 'arrow';
-    }
+    else if ($('btnGroupShape')?.classList.contains('active')) activeTool = activeShape;
+    else if ($('btnGroupAnnot')?.classList.contains('active')) activeTool = activeAnnot;
 
-    if ($('lblMobActiveDrawTool')) {
-      $('lblMobActiveDrawTool').textContent = TOOL_LABELS[activeTool] || '선분';
-    }
+    const curNum = $('numberSelect')?.value || '①';
+    if ($('btnMobShape')) $('btnMobShape').textContent = SHAPE_LABELS[activeShape] || '도형 ▾';
+    if ($('btnMobAnnot')) $('btnMobAnnot').textContent = ANNOT_LABELS[activeAnnot] || '주석 ▾';
+    if ($('btnMobNumber')) $('btnMobNumber').textContent = `순번 ${curNum} ▾`;
+
     $('btnMobEraser')?.classList.toggle('active', activeTool === 'eraser');
     $('btnMobFree')?.classList.toggle('active', activeTool === 'free');
     $('btnMobTextbox')?.classList.toggle('active', activeTool === 'textbox');
@@ -491,8 +512,14 @@
     $('btnMobAnnot')?.classList.toggle('active', ['arrow', 'darrow', 'dim'].includes(activeTool));
     $('btnMobNumber')?.classList.toggle('active', activeTool === 'number');
 
-    document.querySelectorAll('#mobileToolPickerSheet [data-mob-tool]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.mobTool === activeTool);
+    document.querySelectorAll('#mobileShapeSheet [data-mob-shape]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mobShape === activeShape);
+    });
+    document.querySelectorAll('#mobileAnnotSheet [data-mob-annot]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mobAnnot === activeAnnot);
+    });
+    document.querySelectorAll('#mobileNumGrid [data-mob-num]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mobNum === curNum);
     });
 
     const penHex = ($('penColorPicker')?.value || '#f2f3f5').toLowerCase();
@@ -659,6 +686,8 @@
       if (savedId && !clientInput.value) clientInput.value = savedId;
     }
 
+    syncDriveClientIdRowVisibility();
+
     if (badge && text && dot) {
       badge.classList.remove('connected', 'offline');
       if (!status.online) {
@@ -685,10 +714,35 @@
     }
   }
 
+  let driveClientRowForceOpen = false;
+
+  function syncDriveClientIdRowVisibility() {
+    const row = $('driveClientRow');
+    const btn = $('btnToggleDriveClientId');
+    if (!row) return;
+    const hasSavedId = Boolean(window.QSStorage?.getClientId?.());
+    const shouldShow = !hasSavedId || driveClientRowForceOpen;
+    row.classList.toggle('is-collapsed', !shouldShow);
+    if (btn) btn.classList.toggle('active', driveClientRowForceOpen);
+  }
+
+  function toggleDriveClientIdRow(force) {
+    const row = $('driveClientRow');
+    if (!row) return;
+    const isCollapsed = row.classList.contains('is-collapsed');
+    driveClientRowForceOpen = typeof force === 'boolean' ? force : isCollapsed;
+    syncDriveClientIdRowVisibility();
+    if (driveClientRowForceOpen) $('gdriveClientIdInput')?.focus();
+  }
+
   function saveGdriveClientId() {
     const input = $('gdriveClientIdInput');
     if (!input || !window.QSStorage) return;
     const res = window.QSStorage.setClientId(input.value.trim());
+    if (res.ok) {
+      driveClientRowForceOpen = false;
+      syncDriveClientIdRowVisibility();
+    }
     if (typeof window.showToast === 'function') {
       window.showToast(res.ok ? 'Google Client ID가 저장되었습니다' : (res.message || res.reason || 'Client ID 형식을 확인하세요'));
     }
@@ -971,6 +1025,7 @@
     initDockDragScroll();
     initKeyboardAndMemoWatchers();
     applyCapabilityVisibility();
+    syncDriveClientIdRowVisibility();
     syncState();
 
     window.addEventListener('resize', () => {
@@ -1009,6 +1064,10 @@
     openSheet,
     closeAllSheets,
     pickDrawTool,
+    pickShapeTool,
+    pickAnnotTool,
+    onMobTextboxClick,
+    toggleDriveClientIdRow,
     setPenWidth,
     setFillOpacity,
     applyMobileCanvasSize,

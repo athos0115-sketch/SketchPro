@@ -188,14 +188,15 @@
               </div>
             </div>
 
-            <div class="drive-client-row">
-              <input type="text" id="gdriveClientIdInput" class="dk-input" placeholder="Google OAuth Client ID 입력...">
-              <button type="button" class="tool-btn ghost" id="btnSaveGdriveClientId" onclick="QSMobileShell.saveGdriveClientId()">저장</button>
-            </div>
-
             <div class="sidebar-btn-row">
               <button type="button" class="tool-btn ghost" id="btnSelectGdriveFolder" onclick="QSMobileShell.openDriveFolderPicker()">Drive 폴더 선택</button>
+              <button type="button" class="tool-btn ghost" id="btnToggleDriveClientId" onclick="QSMobileShell.toggleDriveClientIdRow()">ID 설정</button>
               <button type="button" class="tool-btn ghost" id="btnSyncPendingDrive" onclick="QSMobileShell.syncPendingToDrive()" style="display:none;">동기화</button>
+            </div>
+
+            <div class="drive-client-row" id="driveClientRow">
+              <input type="text" id="gdriveClientIdInput" class="dk-input" placeholder="Google OAuth Client ID 입력...">
+              <button type="button" class="tool-btn ghost" id="btnSaveGdriveClientId" onclick="QSMobileShell.saveGdriveClientId()">저장</button>
             </div>
           </div>
 
@@ -392,19 +393,13 @@
 
               <div class="dock-divider"></div>
 
-              <!-- Draw Group -->
+              <!-- Draw Group (Unified Cover + Fold Decomposed Buttons) -->
               <div class="dock-group" id="mobDockDrawGroup">
-                <button type="button" class="tool-btn cover-only-ctrl active" id="btnMobToolPicker" onclick="QSMobileShell.openSheet('mobileToolPickerSheet')">
-                  <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M4 20L20 4"/></svg>
-                  <span id="lblMobActiveDrawTool">선분</span>
-                  <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
-                </button>
-
-                <button type="button" class="tool-btn fold-only-ctrl active" id="btnMobFree" onclick="setDrawMode('free')">선분</button>
-                <button type="button" class="tool-btn fold-only-ctrl" id="btnMobShape" onclick="QSMobileShell.openSheet('mobileToolPickerSheet')">도형 ▾</button>
-                <button type="button" class="tool-btn fold-only-ctrl" id="btnMobAnnot" onclick="QSMobileShell.openSheet('mobileToolPickerSheet')">주석 ▾</button>
-                <button type="button" class="tool-btn fold-only-ctrl" id="btnMobNumber" onclick="QSMobileShell.openSheet('mobileToolPickerSheet')">순번 ▾</button>
-                <button type="button" class="tool-btn fold-only-ctrl" id="btnMobTextbox" onclick="setDrawMode('textbox')">텍스트</button>
+                <button type="button" class="tool-btn active" id="btnMobFree" onclick="setDrawMode('free')">선분</button>
+                <button type="button" class="tool-btn" id="btnMobShape" onclick="QSMobileShell.openSheet('mobileShapeSheet')">도형: 사각형 ▾</button>
+                <button type="button" class="tool-btn" id="btnMobAnnot" onclick="QSMobileShell.openSheet('mobileAnnotSheet')">주석: 화살표 ▾</button>
+                <button type="button" class="tool-btn" id="btnMobNumber" onclick="QSMobileShell.openSheet('mobileNumberSheet')">순번 ① ▾</button>
+                <button type="button" class="tool-btn" id="btnMobTextbox" onclick="QSMobileShell.onMobTextboxClick()">텍스트</button>
               </div>
 
               <!-- Select Group -->
@@ -563,25 +558,39 @@
   <!-- Mobile & Fold Secondary Popovers / Sheets (NO Warm Rim-Light) -->
   <div class="mobile-sheet-backdrop" id="mobileSheetBackdrop" onclick="QSMobileShell.closeAllSheets()"></div>
 
-  <!-- Sheet 1: Draw Tool Picker -->
-  <div class="mobile-sheet" id="mobileToolPickerSheet">
+  <!-- Sheet 1-A: Shape Tools -->
+  <div class="mobile-sheet" id="mobileShapeSheet">
     <div class="sheet-head">
-      <span class="sheet-title">그리기 및 주석 도구</span>
+      <span class="sheet-title">도형 도구</span>
       <button type="button" class="tool-btn" onclick="QSMobileShell.closeAllSheets()">✕</button>
     </div>
     <div class="mobile-tool-grid">
-      <button type="button" class="tool-btn" data-mob-tool="free" onclick="QSMobileShell.pickDrawTool('free')">선분</button>
-      <button type="button" class="tool-btn" data-mob-tool="rect" onclick="QSMobileShell.pickDrawTool('rect')">사각형</button>
-      <button type="button" class="tool-btn" data-mob-tool="circle" onclick="QSMobileShell.pickDrawTool('circle')">원형</button>
-      <button type="button" class="tool-btn" data-mob-tool="cloud" onclick="QSMobileShell.pickDrawTool('cloud')">구름마크</button>
-      <button type="button" class="tool-btn" data-mob-tool="arrow" onclick="QSMobileShell.pickDrawTool('arrow')">화살표</button>
-      <button type="button" class="tool-btn" data-mob-tool="darrow" onclick="QSMobileShell.pickDrawTool('darrow')">양방향</button>
-      <button type="button" class="tool-btn" data-mob-tool="dim" onclick="QSMobileShell.pickDrawTool('dim')">치수선</button>
-      <button type="button" class="tool-btn" data-mob-tool="textbox" onclick="QSMobileShell.pickDrawTool('textbox')">텍스트상자</button>
-      <button type="button" class="tool-btn" data-mob-tool="number" onclick="QSMobileShell.pickDrawTool('number')">순번</button>
+      <button type="button" class="tool-btn active" data-mob-shape="rect" onclick="QSMobileShell.pickShapeTool('rect')">사각형</button>
+      <button type="button" class="tool-btn" data-mob-shape="circle" onclick="QSMobileShell.pickShapeTool('circle')">원형</button>
+      <button type="button" class="tool-btn" data-mob-shape="cloud" onclick="QSMobileShell.pickShapeTool('cloud')">구름마크</button>
+    </div>
+  </div>
+
+  <!-- Sheet 1-B: Annotation Tools -->
+  <div class="mobile-sheet" id="mobileAnnotSheet">
+    <div class="sheet-head">
+      <span class="sheet-title">주석 도구</span>
+      <button type="button" class="tool-btn" onclick="QSMobileShell.closeAllSheets()">✕</button>
+    </div>
+    <div class="mobile-tool-grid">
+      <button type="button" class="tool-btn active" data-mob-annot="arrow" onclick="QSMobileShell.pickAnnotTool('arrow')">화살표</button>
+      <button type="button" class="tool-btn" data-mob-annot="darrow" onclick="QSMobileShell.pickAnnotTool('darrow')">양방향</button>
+      <button type="button" class="tool-btn" data-mob-annot="dim" onclick="QSMobileShell.pickAnnotTool('dim')">치수선</button>
+    </div>
+  </div>
+
+  <!-- Sheet 1-C: Number Stamp Picker -->
+  <div class="mobile-sheet" id="mobileNumberSheet">
+    <div class="sheet-head">
+      <span class="sheet-title">순번 선택</span>
+      <button type="button" class="tool-btn" onclick="QSMobileShell.closeAllSheets()">✕</button>
     </div>
     <div class="sheet-section">
-      <span class="slider-label">순번 선택</span>
       <div class="mobile-num-grid" id="mobileNumGrid"></div>
     </div>
   </div>

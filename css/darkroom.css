@@ -2173,7 +2173,16 @@ body.tier-mobile .project-sidebar.mobile-open {
   transform: translateX(0);
 }
 
-/* Touch Target >= 44px inside Sidebar */
+/* Touch Target >= 44px inside Sidebar & Hide Desktop Local Folder UI on Mobile */
+body.tier-mobile #localFolderActionsRow,
+body.tier-mobile #btnRestoreFolder {
+  display: none !important;
+}
+
+.drive-client-row.is-collapsed {
+  display: none;
+}
+
 body.tier-mobile .project-sidebar .tool-btn,
 body.tier-mobile .project-sidebar .dk-input,
 body.tier-mobile .project-sidebar .sidebar-search-input,

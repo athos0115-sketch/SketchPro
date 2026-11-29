@@ -2146,6 +2146,11 @@
   }
 
   async function restoreSavedFolderPermission() {
+    if (global.QSMobileShell?.isMobileViewport?.()) {
+      const btnRestore = document.getElementById('btnRestoreFolder');
+      if (btnRestore) btnRestore.style.display = 'none';
+      return;
+    }
     if (!global.QSStorage) return;
     const res = await global.QSStorage.restoreLocalFolderPermission();
     if (res?.ok) {
@@ -2162,9 +2167,24 @@
 
   async function checkSavedProjectFolder() {
     if (!global.QSStorage) return;
-    const res = await global.QSStorage.checkSavedLocalFolder();
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const badge = document.getElementById('folderNameBadge');
     const btnRestore = document.getElementById('btnRestoreFolder');
+
+    if (isMobile) {
+      if (btnRestore) btnRestore.style.display = 'none';
+      const st = global.QSStorage.getStatus();
+      if (st.activeSource === 'local_folder') {
+        global.QSStorage.setActiveSource(st.driveFolderId ? 'gdrive' : 'local_draft');
+      }
+      if (badge) {
+        badge.textContent = st.driveFolderName || t('folderUnset');
+      }
+      await refreshFolderFiles();
+      return;
+    }
+
+    const res = await global.QSStorage.checkSavedLocalFolder();
     if (res?.supported && res.hasHandle) {
       if (res.permission === 'granted') {
         if (badge && !global.QSStorage.getStatus().driveFolderName) badge.textContent = res.name;
@@ -2185,6 +2205,7 @@
       renderFolderFileList();
       return;
     }
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const st = global.QSStorage.getStatus();
     if (st.activeSource === 'gdrive' && st.online && st.isAuthenticated && st.driveFolderId) {
       const res = await global.QSStorage.listDriveFiles(st.driveFolderId);
@@ -2194,7 +2215,7 @@
         return;
       }
     }
-    if (st.activeSource === 'local_folder' && st.localFolderSupported && st.localFolderName) {
+    if (!isMobile && st.activeSource === 'local_folder' && st.localFolderSupported && st.localFolderName) {
       const files = await global.QSStorage.listLocalFolderFiles();
       cachedFolderFiles = files || [];
       renderFolderFileList();
@@ -2568,8 +2589,9 @@
       return true;
     }
 
-    // 2) PC 로컬 폴더 연결 모드
-    if (st && st.activeSource === 'local_folder' && st.localFolderName) {
+    // 2) PC 로컬 폴더 연결 모드 (모바일 뷰에서는 미사용)
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
+    if (!isMobile && st && st.activeSource === 'local_folder' && st.localFolderName) {
       const res = await global.QSStorage.saveLocalFolderFile(finalName, jsonStr);
       if (res?.ok) {
         currentFileHandle = res.handle;
@@ -2625,7 +2647,8 @@
     commitSelection();
     const st = global.QSStorage?.getStatus?.();
 
-    if (st && ((st.activeSource === 'gdrive' && st.driveFolderId) || (st.activeSource === 'local_folder' && st.localFolderName))) {
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
+    if (st && ((st.activeSource === 'gdrive' && st.driveFolderId) || (!isMobile && st.activeSource === 'local_folder' && st.localFolderName))) {
       if (currentFileName) {
         await saveJsonToActiveTarget(currentFileName, true);
         return;
@@ -4835,7 +4858,7 @@
           ? `保存先: ローカルドラフト (同期待ち · ${folderLabel})`
           : `저장 대상: 로컬 드래프트 (동기화 대기 · ${folderLabel})`;
       }
-    } else if (st && st.activeSource === 'local_folder' && st.localFolderName) {
+    } else if (!global.QSMobileShell?.isMobileViewport?.() && st && st.activeSource === 'local_folder' && st.localFolderName) {
       hintEl.textContent = currentLang === 'ja'
         ? `保存先: ローカルフォルダ · ${st.localFolderName}`
         : `저장 대상: 로컬 폴더 · ${st.localFolderName}`;
@@ -4849,9 +4872,10 @@
   function openSaveModal() {
     commitCanvasTextEditor();
     commitSelection();
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const st = global.QSStorage?.getStatus?.();
     const hasDriveTarget = Boolean(st && st.activeSource === 'gdrive' && st.driveFolderId);
-    const hasLocalFolderTarget = Boolean(st && st.activeSource === 'local_folder' && st.localFolderName);
+    const hasLocalFolderTarget = Boolean(!isMobile && st && st.activeSource === 'local_folder' && st.localFolderName);
     const targetFmt = (hasDriveTarget || hasLocalFolderTarget || Boolean(currentFileName)) ? 'json' : 'png';
 
     document.querySelectorAll('input[name="saveFormat"]').forEach((radio) => {
