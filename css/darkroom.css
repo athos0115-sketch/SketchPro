@@ -931,17 +931,15 @@ body {
 }
 
 /* Desktop Focal #2: Active Canvas Toolbar Warm Rim-Light */
-@media (min-width: 1024px) {
-  .canvas-pane > .pane-header::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 1px;
-    background: linear-gradient(90deg, var(--rim-gold) 0%, var(--rim-orange) 38%, var(--border-specular) 75%, transparent 100%);
-    pointer-events: none;
-  }
+body.tier-desktop .canvas-pane > .pane-header::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--rim-gold) 0%, var(--rim-orange) 38%, var(--border-specular) 75%, transparent 100%);
+  pointer-events: none;
 }
 
 .toolbar-row {
@@ -1162,9 +1160,14 @@ input[type="range"] {
   transition: background-color var(--motion-fast) var(--ease-cubic);
 }
 
-.resizer:hover,
 .resizer.dragging {
   background: var(--filament-orange);
+}
+
+@media (hover: hover) {
+  .resizer:hover {
+    background: var(--filament-orange);
+  }
 }
 
 /* ==========================================================================
@@ -2047,526 +2050,518 @@ input[type="range"] {
 }
 
 /* ==========================================================================
-   9. MOBILE & FOLD RESPONSIVE SHELL (max-width: 1023px)
+   9. MOBILE & FOLD RESPONSIVE SHELL (body.tier-mobile = Cover | Fold)
    ========================================================================== */
-@media (max-width: 1023px) {
-  .desktop-only-ctrl {
-    display: none !important;
-  }
+body.tier-mobile .desktop-only-ctrl {
+  display: none !important;
+}
 
-  .mobile-only-ctrl {
-    display: inline-flex;
-  }
+body.tier-mobile .mobile-only-ctrl {
+  display: inline-flex;
+}
 
-  /* Slim 48px Header */
-  .global-toolbar {
-    min-height: 48px;
-    height: 48px;
-    flex-wrap: nowrap;
-    padding: 0 var(--space-2);
-    gap: var(--space-1);
-  }
+/* Slim 48px Header */
+body.tier-mobile .global-toolbar {
+  min-height: 48px;
+  height: 48px;
+  flex-wrap: nowrap;
+  padding: 0 var(--space-2);
+  gap: var(--space-1);
+}
 
-  .global-left-zone,
-  .global-right-zone {
-    flex-wrap: nowrap;
-    gap: var(--space-1);
-  }
+body.tier-mobile .global-left-zone,
+body.tier-mobile .global-right-zone {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
 
-  .global-toolbar .inspector-pill {
-    background: transparent;
-    border: none;
-    padding: 0;
-    gap: var(--space-1);
-  }
+body.tier-mobile .global-toolbar .inspector-pill {
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: var(--space-1);
+}
 
-  .global-toolbar .tool-btn {
-    min-width: 44px;
-    min-height: 44px;
-    border-color: transparent;
-  }
+body.tier-mobile .global-toolbar .tool-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-color: transparent;
+}
 
-  .global-toolbar #btnSaveWork {
-    min-height: 36px;
-    height: 36px;
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
-  }
+body.tier-mobile .global-toolbar #btnSaveWork {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+}
 
-  .global-toolbar #btnSaveWork::after {
-    content: "";
-    position: absolute;
-    inset: -4px -2px;
-  }
+body.tier-mobile .global-toolbar #btnSaveWork::after {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
 
-  #activeFileNameText {
-    max-width: 112px;
-  }
+body.tier-mobile #activeFileNameText {
+  max-width: 112px;
+}
 
-  /* Hide Desktop Canvas Toolbar; Activate Floating Tool Dock (FOCAL #2) */
-  .canvas-pane > .pane-header {
-    display: none;
-  }
+/* Hide Desktop Canvas Toolbar; Activate Floating Tool Dock (FOCAL #2) */
+body.tier-mobile .canvas-pane > .pane-header {
+  display: none;
+}
 
-  .workspace.horizontal .canvas-pane,
-  .workspace.vertical .canvas-pane {
-    width: 100% !important;
-    height: 100% !important;
-    flex: 1 1 auto;
-  }
+body.tier-mobile .workspace.horizontal .canvas-pane,
+body.tier-mobile .workspace.vertical .canvas-pane {
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 auto;
+}
 
-  .resizer {
-    display: none !important;
-  }
+body.tier-mobile .resizer {
+  display: none !important;
+}
 
-  /* Left Slide Project Drawer (No Left 24px Rail!) */
-  .project-sidebar,
-  .project-sidebar.collapsed {
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 82%;
-    max-width: 300px;
-    transform: translateX(-100%);
-    transition: transform var(--motion-overlay) var(--ease-overlay);
-    box-shadow: var(--shadow-floating);
-    cursor: default;
-  }
+/* Left Slide Project Drawer (No Left 24px Rail!) */
+body.tier-mobile .project-sidebar,
+body.tier-mobile .project-sidebar.collapsed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 82%;
+  max-width: 300px;
+  transform: translateX(-100%);
+  transition: transform var(--motion-overlay) var(--ease-overlay);
+  box-shadow: var(--shadow-floating);
+  cursor: default;
+}
 
-  .project-sidebar.collapsed .sidebar-collapsed-bar {
-    display: none !important;
-  }
+body.tier-mobile .project-sidebar.collapsed .sidebar-collapsed-bar {
+  display: none !important;
+}
 
-  .project-sidebar.collapsed .sidebar-expanded-content {
-    display: flex !important;
-  }
+body.tier-mobile .project-sidebar.collapsed .sidebar-expanded-content {
+  display: flex !important;
+}
 
-  .project-sidebar.mobile-open {
-    transform: translateX(0);
-  }
+body.tier-mobile .project-sidebar.mobile-open {
+  transform: translateX(0);
+}
 
-  /* Touch Target >= 44px inside Sidebar */
-  .project-sidebar .tool-btn,
-  .project-sidebar .dk-input,
-  .project-sidebar .sidebar-search-input,
-  .project-sidebar .file-item {
-    min-height: 44px;
-  }
+/* Touch Target >= 44px inside Sidebar */
+body.tier-mobile .project-sidebar .tool-btn,
+body.tier-mobile .project-sidebar .dk-input,
+body.tier-mobile .project-sidebar .sidebar-search-input,
+body.tier-mobile .project-sidebar .file-item {
+  min-height: 44px;
+}
 
-  /* Floating Tool Dock (FOCAL ELEMENT #2 — 1px Warm Rim-Light) */
-  .floating-tool-dock {
-    display: block;
-    position: absolute;
-    left: 50%;
-    bottom: var(--space-3);
-    transform: translateX(-50%);
-    max-width: calc(100% - var(--space-4));
-    background: var(--bg-surface);
-    border: 1px solid var(--border-specular);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-floating);
-    overflow: hidden;
-    z-index: 35;
-    transition: transform var(--motion-overlay) var(--ease-overlay),
-                opacity var(--motion-overlay) var(--ease-overlay);
-  }
+/* Floating Tool Dock (FOCAL ELEMENT #2 — 1px Warm Rim-Light) */
+body.tier-mobile .floating-tool-dock {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-3);
+  transform: translateX(-50%);
+  max-width: calc(100% - var(--space-4));
+  background: var(--bg-surface);
+  border: 1px solid var(--border-specular);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-floating);
+  overflow: hidden;
+  z-index: 35;
+  transition: transform var(--motion-overlay) var(--ease-overlay),
+              opacity var(--motion-overlay) var(--ease-overlay);
+}
 
-  .floating-tool-dock::before {
-    content: "";
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    top: 0;
-    height: 1px;
-    background: linear-gradient(90deg, var(--rim-gold) 0%, var(--rim-orange) 42%, var(--border-specular) 80%, transparent 100%);
-    pointer-events: none;
-    z-index: 3;
-  }
+body.tier-mobile .floating-tool-dock::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--rim-gold) 0%, var(--rim-orange) 42%, var(--border-specular) 80%, transparent 100%);
+  pointer-events: none;
+  z-index: 3;
+}
 
-  body.dock-hidden .floating-tool-dock {
-    opacity: 0;
-    transform: translate(-50%, 16px);
-    pointer-events: none;
-  }
+body.tier-mobile.dock-hidden .floating-tool-dock {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  pointer-events: none;
+}
 
-  .dock-scroll {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-2);
-    overflow-x: auto;
-    scrollbar-width: none;
-    touch-action: pan-x;
-    cursor: grab;
-  }
+body.tier-mobile .dock-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  cursor: grab;
+}
 
-  .dock-scroll.dragging {
-    cursor: grabbing;
-  }
+body.tier-mobile .dock-scroll.dragging {
+  cursor: grabbing;
+}
 
-  .dock-scroll::-webkit-scrollbar {
-    display: none;
-  }
+body.tier-mobile .dock-scroll::-webkit-scrollbar {
+  display: none;
+}
 
-  .dock-fade-left,
-  .dock-fade-right {
-    position: absolute;
-    top: 1px;
-    bottom: 1px;
-    width: 24px;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity var(--motion-fast) var(--ease-cubic);
-    z-index: 2;
-  }
+body.tier-mobile .dock-fade-left,
+body.tier-mobile .dock-fade-right {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 24px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-cubic);
+  z-index: 2;
+}
 
-  .dock-fade-left {
-    left: 0;
-    background: linear-gradient(90deg, var(--bg-surface) 0%, transparent 100%);
-  }
+body.tier-mobile .dock-fade-left {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg-surface) 0%, transparent 100%);
+}
 
-  .dock-fade-right {
-    right: 0;
-    background: linear-gradient(270deg, var(--bg-surface) 0%, transparent 100%);
-  }
+body.tier-mobile .dock-fade-right {
+  right: 0;
+  background: linear-gradient(270deg, var(--bg-surface) 0%, transparent 100%);
+}
 
-  .floating-tool-dock.can-left .dock-fade-left {
-    opacity: 1;
-  }
+body.tier-mobile .floating-tool-dock.can-left .dock-fade-left {
+  opacity: 1;
+}
 
-  .floating-tool-dock.can-right .dock-fade-right {
-    opacity: 1;
-  }
+body.tier-mobile .floating-tool-dock.can-right .dock-fade-right {
+  opacity: 1;
+}
 
-  .floating-tool-dock .tool-btn {
-    min-width: 44px;
-    min-height: 44px;
-    border-color: transparent;
-  }
+body.tier-mobile .floating-tool-dock .tool-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-color: transparent;
+}
 
-  .dock-seg {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--space-1);
-    background: var(--bg-inset);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    gap: var(--space-1);
-    flex-shrink: 0;
-  }
+body.tier-mobile .dock-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1);
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
 
-  .dock-seg .tool-btn {
-    min-height: 36px;
-    height: 36px;
-    min-width: 44px;
-    border-radius: var(--space-1);
-  }
+body.tier-mobile .dock-seg .tool-btn {
+  min-height: 36px;
+  height: 36px;
+  min-width: 44px;
+  border-radius: var(--space-1);
+}
 
-  .dock-seg .tool-btn::after {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
-  }
+body.tier-mobile .dock-seg .tool-btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 
-  .dock-divider {
-    width: 1px;
-    height: 24px;
-    background: var(--border-specular);
-    flex-shrink: 0;
-  }
+body.tier-mobile .dock-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border-specular);
+  flex-shrink: 0;
+}
 
-  .dock-group {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    flex-shrink: 0;
-  }
+body.tier-mobile .dock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
 
-  /* Memo Formatting Toolbar on Mobile: Single Scrollable Row, 44px Buttons */
-  .memo-pane > .pane-header {
-    background: var(--bg-surface);
-    border-bottom: 1px solid var(--border-subtle);
-  }
+/* Memo Formatting Toolbar on Mobile: Single Scrollable Row, 44px Buttons */
+body.tier-mobile .memo-pane > .pane-header {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
 
-  .memo-pane .toolbar-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: var(--space-1) var(--space-2);
-    gap: var(--space-1);
-  }
+body.tier-mobile .memo-pane .toolbar-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: var(--space-1) var(--space-2);
+  gap: var(--space-1);
+}
 
-  .memo-pane .toolbar-row::-webkit-scrollbar {
-    display: none;
-  }
+body.tier-mobile .memo-pane .toolbar-row::-webkit-scrollbar {
+  display: none;
+}
 
-  .memo-pane .inspector-pill {
-    flex-wrap: nowrap;
-    background: transparent;
-    border: none;
-    padding: 0;
-    gap: var(--space-1);
-  }
+body.tier-mobile .memo-pane .inspector-pill {
+  flex-wrap: nowrap;
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: var(--space-1);
+}
 
-  .memo-pane .memo-btn,
-  .memo-pane .tool-btn {
-    min-width: 44px;
-    min-height: 44px;
-    border-color: transparent;
-  }
+body.tier-mobile .memo-pane .memo-btn,
+body.tier-mobile .memo-pane .tool-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-color: transparent;
+}
 
-  .memo-pane .color-swatch-btn {
-    width: 24px;
-    height: 24px;
-    margin: 10px;
-  }
+body.tier-mobile .memo-pane .color-swatch-btn {
+  width: 24px;
+  height: 24px;
+  margin: 10px;
+}
 
-  #memoText {
-    font-size: 16px;
-    line-height: 1.6;
-  }
+body.tier-mobile #memoText {
+  font-size: 16px;
+  line-height: 1.6;
+}
 
-  /* Mobile Sheets & Popovers >=44px */
-  .mobile-sheet .tool-btn,
-  .mobile-sheet .dk-input,
-  .mobile-sheet .modal-input {
-    min-height: 44px;
-  }
+/* Mobile Sheets & Popovers >=44px */
+body.tier-mobile .mobile-sheet .tool-btn,
+body.tier-mobile .mobile-sheet .dk-input,
+body.tier-mobile .mobile-sheet .modal-input {
+  min-height: 44px;
+}
 
-  .toast {
-    top: calc(56px + env(safe-area-inset-top));
-    bottom: auto;
-    left: 50%;
-    right: auto;
-    transform: translate(-50%, -8px);
-  }
+body.tier-mobile .toast {
+  top: calc(56px + env(safe-area-inset-top));
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -8px);
+}
 
-  .toast.show {
-    transform: translate(-50%, 0);
-  }
+body.tier-mobile .toast.show {
+  transform: translate(-50%, 0);
 }
 
 /* ==========================================================================
-   10. Tier 1: Cover Portrait (< 600px) — Bottom Sheet Memo + Tabbed Calc
+   10. Tier 1: Cover Portrait (body.tier-cover) — Bottom Sheet Memo + Tabbed Calc
    ========================================================================== */
-@media (max-width: 599px) {
-  .brand-badge {
-    display: none;
-  }
+body.tier-cover .brand-badge {
+  display: none;
+}
 
-  .cover-hide {
-    display: none !important;
-  }
+body.tier-cover .cover-hide {
+  display: none !important;
+}
 
-  .floating-tool-dock {
-    bottom: 56px;
-  }
+body.tier-cover .floating-tool-dock {
+  bottom: 56px;
+}
 
-  .memo-pane {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 100% !important;
-    width: 100% !important;
-    border-left: none;
-    border-top: 1px solid var(--border-specular);
-    border-top-left-radius: var(--radius-card);
-    border-top-right-radius: var(--radius-card);
-    box-shadow: var(--shadow-floating);
-    transform: translateY(calc(100% - 44px));
-    transition: transform var(--motion-overlay) var(--ease-overlay);
-    z-index: 36;
-  }
+body.tier-cover .memo-pane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100% !important;
+  width: 100% !important;
+  border-left: none;
+  border-top: 1px solid var(--border-specular);
+  border-top-left-radius: var(--radius-card);
+  border-top-right-radius: var(--radius-card);
+  box-shadow: var(--shadow-floating);
+  transform: translateY(calc(100% - 44px));
+  transition: transform var(--motion-overlay) var(--ease-overlay);
+  z-index: 36;
+}
 
-  body.memo-sheet-half .memo-pane {
-    transform: translateY(52%);
-  }
+body.tier-cover.memo-sheet-half .memo-pane {
+  transform: translateY(52%);
+}
 
-  body.memo-sheet-full .memo-pane {
-    transform: translateY(0%);
-    border-radius: 0;
-  }
+body.tier-cover.memo-sheet-full .memo-pane {
+  transform: translateY(0%);
+  border-radius: 0;
+}
 
-  .memo-pane.dragging {
-    transition: none;
-  }
+body.tier-cover .memo-pane.dragging {
+  transition: none;
+}
 
-  .memo-sheet-handle {
-    flex: 0 0 44px;
-    height: 44px;
-    padding: 0 var(--space-3);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--border-subtle);
-    cursor: grab;
-    touch-action: none;
-    position: relative;
-  }
+body.tier-cover .memo-sheet-handle {
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0 var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: grab;
+  touch-action: none;
+  position: relative;
+}
 
-  .sheet-grip {
-    width: 36px;
-    height: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--border-specular-strong);
-    position: absolute;
-    left: 50%;
-    top: 6px;
-    transform: translateX(-50%);
-  }
+body.tier-cover .sheet-grip {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border-specular-strong);
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+}
 
-  /* Cover Calculator: Tabbed Bottom Overlay */
-  .calc-floating-win {
-    top: auto;
-    left: var(--space-3);
-    right: var(--space-3);
-    bottom: var(--space-3);
-    width: auto;
-    height: auto;
-    max-height: 76dvh;
-  }
+/* Cover Calculator: Tabbed Bottom Overlay */
+body.tier-cover .calc-floating-win {
+  top: auto;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  width: auto;
+  height: auto;
+  max-height: 76dvh;
+}
 
-  .calc-shortcut-badge {
-    display: none;
-  }
+body.tier-cover .calc-shortcut-badge {
+  display: none;
+}
 
-  .calc-history-pane {
-    display: none;
-    width: 100%;
-    border-right: none;
-  }
+body.tier-cover .calc-history-pane {
+  display: none;
+  width: 100%;
+  border-right: none;
+}
 
-  .calc-floating-win.mobile-show-history .calc-history-pane {
-    display: flex;
-  }
+body.tier-cover .calc-floating-win.mobile-show-history .calc-history-pane {
+  display: flex;
+}
 
-  .calc-floating-win.mobile-show-history .calc-main-pane {
-    display: none;
-  }
+body.tier-cover .calc-floating-win.mobile-show-history .calc-main-pane {
+  display: none;
+}
 
-  .calc-key {
-    min-height: 48px;
-  }
+body.tier-cover .calc-key {
+  min-height: 48px;
+}
 
-  .layer-manager-body {
-    flex-direction: column;
-    height: auto;
-    max-height: 60dvh;
-  }
+body.tier-cover .layer-manager-body {
+  flex-direction: column;
+  height: auto;
+  max-height: 60dvh;
+}
 
-  .layer-mgr-controls {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
+body.tier-cover .layer-mgr-controls {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
 }
 
 /* ==========================================================================
-   11. Tier 2: Fold Unfolded Main Screen (600px - 1023px)
+   11. Tier 2: Fold Unfolded Main Screen (body.tier-fold)
    ========================================================================== */
-@media (min-width: 600px) and (max-width: 1023px) {
-  .fold-only-ctrl {
-    display: inline-flex;
-  }
-
-  .cover-only-ctrl {
-    display: none !important;
-  }
-
-  .brand-badge {
-    padding: 2px var(--space-2);
-  }
-
-  .brand-title-text {
-    display: none;
-  }
-
-  .project-sidebar {
-    width: 280px;
-  }
-
-  .mobile-sheet {
-    bottom: 76px;
-  }
-
-  /* Right 24px Memo Rail ONLY (No Left Rail) */
-  .right-memo-rail {
-    flex: 0 0 24px;
-    width: 24px;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: var(--space-3);
-    gap: var(--space-3);
-    background: var(--bg-sidebar);
-    color: var(--text-secondary);
-    border: none;
-    border-left: 1px solid var(--border-specular);
-    cursor: pointer;
-    z-index: 20;
-  }
-
-  .right-memo-rail:hover {
-    background: var(--bg-elevated);
-    color: var(--text-primary);
-  }
-
-  .right-memo-rail-label {
-    writing-mode: vertical-rl;
-    font-size: var(--text-micro);
-    font-weight: 500;
-    letter-spacing: 0.04em;
-  }
-
-  body.fold-memo-open .right-memo-rail {
-    display: none;
-  }
-
-  .memo-pane {
-    display: none !important;
-    width: 320px !important;
-    flex: 0 0 320px !important;
-    height: 100% !important;
-  }
-
-  body.fold-memo-open .memo-pane {
-    display: flex !important;
-  }
-
-  .memo-drawer-header {
-    display: flex;
-    flex: 0 0 44px;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 var(--space-2) 0 var(--space-3);
-    border-bottom: 1px solid var(--border-specular);
-  }
-
-  .calc-floating-win {
-    width: 420px;
-    height: 380px;
-    left: calc(50% - 210px);
-  }
-
-  .calc-key {
-    min-height: 44px;
-  }
+body.tier-fold .fold-only-ctrl {
+  display: inline-flex;
 }
 
-@media (min-width: 600px) and (max-width: 719px) {
-  body.fold-memo-open .memo-pane {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 300px !important;
-    box-shadow: var(--shadow-floating);
-    z-index: 48;
-  }
+body.tier-fold .cover-only-ctrl {
+  display: none !important;
+}
+
+body.tier-fold .brand-badge {
+  padding: 2px var(--space-2);
+}
+
+body.tier-fold .brand-title-text {
+  display: none;
+}
+
+body.tier-fold .project-sidebar {
+  width: 280px;
+}
+
+body.tier-fold .mobile-sheet {
+  bottom: 76px;
+}
+
+/* Right 24px Memo Rail ONLY (No Left Rail) */
+body.tier-fold .right-memo-rail {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--space-3);
+  gap: var(--space-3);
+  background: var(--bg-sidebar);
+  color: var(--text-secondary);
+  border: none;
+  border-left: 1px solid var(--border-specular);
+  cursor: pointer;
+  z-index: 20;
+}
+
+body.tier-fold .right-memo-rail:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+body.tier-fold .right-memo-rail-label {
+  writing-mode: vertical-rl;
+  font-size: var(--text-micro);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+body.tier-fold.fold-memo-open .right-memo-rail {
+  display: none;
+}
+
+body.tier-fold .memo-pane {
+  display: none !important;
+  width: 320px !important;
+  flex: 0 0 320px !important;
+  height: 100% !important;
+}
+
+body.tier-fold.fold-memo-open .memo-pane {
+  display: flex !important;
+}
+
+body.tier-fold .memo-drawer-header {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-bottom: 1px solid var(--border-specular);
+}
+
+body.tier-fold .calc-floating-win {
+  width: 420px;
+  height: 380px;
+  left: calc(50% - 210px);
+}
+
+body.tier-fold .calc-key {
+  min-height: 44px;
+}
+
+body.tier-fold.fold-narrow.fold-memo-open .memo-pane {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 300px !important;
+  box-shadow: var(--shadow-floating);
+  z-index: 48;
 }
 
 @media (prefers-reduced-motion: reduce) {

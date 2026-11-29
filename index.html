@@ -28,6 +28,26 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
+  <script>
+    (function () {
+      var mode = 'auto';
+      try { mode = localStorage.getItem('qs_ui_mode') || 'auto'; } catch (_) {}
+      var w = window.innerWidth;
+      var tier = 'desktop';
+      if (mode === 'mobile') {
+        tier = w < 600 ? 'cover' : 'fold';
+      } else if (mode !== 'desktop') {
+        var isTouch = (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ||
+          (navigator.maxTouchPoints > 0 && !(window.matchMedia && window.matchMedia('(pointer: fine)').matches));
+        if (w < 600) tier = 'cover';
+        else if (w < 1024 || (w <= 1366 && isTouch)) tier = 'fold';
+      }
+      var cl = document.body.classList;
+      cl.add('tier-' + tier);
+      if (tier !== 'desktop') cl.add('tier-mobile');
+      if (tier === 'fold' && w < 720) cl.add('fold-narrow');
+    })();
+  </script>
 
   <!-- 1. Global Toolbar / Mobile Slim Header (FOCAL #1 — 1px Warm Rim-Light) -->
   <header class="global-toolbar" id="globalToolbar">
@@ -108,6 +128,9 @@
               <button type="button" class="tool-btn" style="flex:1; justify-content:center;" onclick="setSplitRatio(0.5); closeAllExtraDropdowns();">5 : 5</button>
               <button type="button" class="tool-btn" style="flex:1; justify-content:center;" onclick="setSplitRatio(0.7); closeAllExtraDropdowns();">7 : 3</button>
             </div>
+            <div class="layer-section-divider"></div>
+            <div class="dd-panel-label">Interface Mode</div>
+            <button type="button" class="tool-dd-item" id="btnDesktopUiMode" onclick="QSMobileShell.cycleUiMode(); closeAllExtraDropdowns();">화면 UI: 자동</button>
           </div>
         </div>
       </div>
@@ -704,6 +727,7 @@
           <button type="button" class="tool-btn ghost" onclick="toggleTheme()">테마</button>
         </div>
       </div>
+      <button type="button" class="tool-btn ghost" id="btnMobUiMode" style="justify-content:flex-start;" onclick="QSMobileShell.cycleUiMode()">화면 UI: 자동</button>
       <button type="button" class="tool-btn ghost" style="justify-content:flex-start;" onclick="QSMobileShell.closeAllSheets(); openHelpModal();">단축키 및 터치 가이드</button>
     </div>
   </div>
@@ -805,6 +829,7 @@
         <span data-i18n="modalSaveTitle">작업내용 저장</span>
         <button type="button" class="tool-btn" onclick="closeSaveModal()" style="border:none;">✕</button>
       </div>
+      <div id="saveTargetHint" class="dd-panel-label"></div>
       <div class="modal-field">
         <label class="field-title" data-i18n="lblFileName">파일 이름</label>
         <input type="text" id="saveFileNameInput" class="modal-input">

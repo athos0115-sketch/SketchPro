@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'quick-sketch-pro-v5.0-darkroom';
+const CACHE_VERSION = 'quick-sketch-pro-v5.1-darkroom';
 
 const CACHE_ASSETS = [
   './',

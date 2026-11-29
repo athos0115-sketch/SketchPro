@@ -2780,6 +2780,9 @@
         canvasPane.style.height = `${Math.round(workspace.clientHeight * ratio)}px`;
         canvasPane.style.width = '100%';
       }
+    } else if (canvasPane) {
+      canvasPane.style.width = '';
+      canvasPane.style.height = '';
     }
     setTimeout(fitToView, 20);
   }
@@ -4809,9 +4812,57 @@
     return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
   }
 
+  function updateSaveTargetHint() {
+    const hintEl = document.getElementById('saveTargetHint');
+    if (!hintEl) return;
+    const format = document.querySelector('input[name="saveFormat"]:checked')?.value || 'json';
+    if (format === 'png') {
+      hintEl.textContent = currentLang === 'ja'
+        ? '保存先: 端末へダウンロード (.png 統合画像)'
+        : '저장 대상: 기기 다운로드 (.png 통합 이미지)';
+      return;
+    }
+
+    const st = global.QSStorage?.getStatus?.();
+    if (st && st.activeSource === 'gdrive' && st.driveFolderId) {
+      const folderLabel = st.driveFolderName || 'Google Drive';
+      if (st.online && st.isAuthenticated) {
+        hintEl.textContent = currentLang === 'ja'
+          ? `保存先: Google Drive · ${folderLabel}`
+          : `저장 대상: Google Drive · ${folderLabel}`;
+      } else {
+        hintEl.textContent = currentLang === 'ja'
+          ? `保存先: ローカルドラフト (同期待ち · ${folderLabel})`
+          : `저장 대상: 로컬 드래프트 (동기화 대기 · ${folderLabel})`;
+      }
+    } else if (st && st.activeSource === 'local_folder' && st.localFolderName) {
+      hintEl.textContent = currentLang === 'ja'
+        ? `保存先: ローカルフォルダ · ${st.localFolderName}`
+        : `저장 대상: 로컬 폴더 · ${st.localFolderName}`;
+    } else {
+      hintEl.textContent = currentLang === 'ja'
+        ? '保存先: ローカルドラフト + ファイルダウンロード (.json)'
+        : '저장 대상: 로컬 드래프트 + 파일 다운로드 (.json)';
+    }
+  }
+
   function openSaveModal() {
     commitCanvasTextEditor();
     commitSelection();
+    const st = global.QSStorage?.getStatus?.();
+    const hasDriveTarget = Boolean(st && st.activeSource === 'gdrive' && st.driveFolderId);
+    const hasLocalFolderTarget = Boolean(st && st.activeSource === 'local_folder' && st.localFolderName);
+    const targetFmt = (hasDriveTarget || hasLocalFolderTarget || Boolean(currentFileName)) ? 'json' : 'png';
+
+    document.querySelectorAll('input[name="saveFormat"]').forEach((radio) => {
+      radio.checked = (radio.value === targetFmt);
+      if (!radio.dataset.hintBound) {
+        radio.dataset.hintBound = '1';
+        radio.addEventListener('change', updateSaveTargetHint);
+      }
+    });
+    updateSaveTargetHint();
+
     const input = document.getElementById('saveFileNameInput');
     if (input) {
       input.value = currentFileName ? currentFileName.replace(/\.json$/i, '') : `Workspace_${getFormattedTimestamp()}`;

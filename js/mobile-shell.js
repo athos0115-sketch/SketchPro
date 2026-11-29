@@ -22,6 +22,14 @@
     eraser: '지우개'
   };
 
+  const UI_MODE_KEY = 'qs_ui_mode';
+  const UI_MODE_ORDER = ['auto', 'mobile', 'desktop'];
+  const UI_MODE_LABELS = {
+    auto: '화면 UI: 자동',
+    mobile: '화면 UI: 폴드·모바일',
+    desktop: '화면 UI: 데스크톱'
+  };
+
   let coverMemoState = 'collapsed'; // 'collapsed' | 'half' | 'full'
   let conflictResolver = null;
   let cachedDriveFolders = [];
@@ -32,15 +40,70 @@
     return document.getElementById(id);
   }
 
+  function getUiMode() {
+    try {
+      const m = localStorage.getItem(UI_MODE_KEY);
+      return UI_MODE_ORDER.includes(m) ? m : 'auto';
+    } catch (_) {
+      return 'auto';
+    }
+  }
+
+  function isTouchFirstDevice() {
+    return Boolean(
+      (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ||
+      (navigator.maxTouchPoints > 0 && !(window.matchMedia && window.matchMedia('(pointer: fine)').matches))
+    );
+  }
+
   function getTier() {
+    const mode = getUiMode();
     const w = window.innerWidth;
+    if (mode === 'desktop') return 'desktop';
+    if (mode === 'mobile') return w < 600 ? 'cover' : 'fold';
     if (w < 600) return 'cover';
     if (w < 1024) return 'fold';
+    if (w <= 1366 && isTouchFirstDevice()) return 'fold';
     return 'desktop';
   }
 
   function isMobileViewport() {
-    return window.innerWidth < 1024;
+    return getTier() !== 'desktop';
+  }
+
+  function updateUiModeButtons() {
+    const label = UI_MODE_LABELS[getUiMode()] || UI_MODE_LABELS.auto;
+    if ($('btnMobUiMode')) $('btnMobUiMode').textContent = label;
+    if ($('btnDesktopUiMode')) $('btnDesktopUiMode').textContent = label;
+  }
+
+  function applyTierClasses() {
+    const tier = getTier();
+    const w = window.innerWidth;
+    const cl = document.body.classList;
+    cl.remove('tier-cover', 'tier-fold', 'tier-desktop', 'tier-mobile', 'fold-narrow');
+    cl.add(`tier-${tier}`);
+    if (tier !== 'desktop') cl.add('tier-mobile');
+    if (tier === 'fold' && w < 720) cl.add('fold-narrow');
+    updateUiModeButtons();
+  }
+
+  function setUiMode(mode) {
+    const next = UI_MODE_ORDER.includes(mode) ? mode : 'auto';
+    try { localStorage.setItem(UI_MODE_KEY, next); } catch (_) {}
+    closeAllSheets();
+    closeAllDrawers();
+    applyTierClasses();
+    syncState();
+    window.dispatchEvent(new Event('resize'));
+    if (typeof window.requestRender === 'function') window.requestRender();
+    if (typeof window.showToast === 'function') window.showToast(UI_MODE_LABELS[next]);
+  }
+
+  function cycleUiMode() {
+    const cur = getUiMode();
+    const next = UI_MODE_ORDER[(UI_MODE_ORDER.indexOf(cur) + 1) % UI_MODE_ORDER.length];
+    setUiMode(next);
   }
 
   /* ------------------------------------------------------------------------
@@ -50,7 +113,7 @@
     const backdrop = $('mobileDrawerBackdrop');
     if (!backdrop) return;
     const sidebarOpen = $('projectSidebar')?.classList.contains('mobile-open');
-    const foldNarrowMemoOpen = window.innerWidth >= 600 && window.innerWidth < 720 && document.body.classList.contains('fold-memo-open');
+    const foldNarrowMemoOpen = getTier() === 'fold' && window.innerWidth < 720 && document.body.classList.contains('fold-memo-open');
     backdrop.classList.toggle('open', Boolean(sidebarOpen || foldNarrowMemoOpen));
   }
 
@@ -64,7 +127,7 @@
 
   function closeAllDrawers() {
     $('projectSidebar')?.classList.remove('mobile-open');
-    if (window.innerWidth >= 600 && window.innerWidth < 720) {
+    if (getTier() === 'fold' && window.innerWidth < 720) {
       document.body.classList.remove('fold-memo-open');
     }
     updateDrawerBackdrop();
@@ -767,6 +830,7 @@
      8. Initialization
      ------------------------------------------------------------------------ */
   function init() {
+    applyTierClasses();
     buildMobilePickers();
     initCoverSheetDrag();
     initDockDragScroll();
@@ -775,6 +839,7 @@
     syncState();
 
     window.addEventListener('resize', () => {
+      applyTierClasses();
       updateDockFades();
       updateDrawerBackdrop();
     });
@@ -795,6 +860,10 @@
   window.QSMobileShell = {
     init,
     getTier,
+    getUiMode,
+    setUiMode,
+    cycleUiMode,
+    applyTierClasses,
     isMobileViewport,
     toggleProjectDrawer,
     closeAllDrawers,
