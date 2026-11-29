@@ -36,8 +36,15 @@
   const I18N = {
     ko: {
       langBtnLabel: '日本語',
+      btnSwitchToMobileUi: '모바일 UI',
+      btnSwitchToMobileUiTitle: '모바일/폴드 UI로 전환',
       themeDark: '다크',
       themeLight: '라이트',
+      btnOpenJson: 'JSON 열기',
+      memoPadTitle: '메모 패드',
+      btnMemoTypography: '서식 ▾',
+      btnMemoTypographyTitle: '글자 서식 설정',
+      btnMemoAlign: '정렬 ▾',
       btnOrientation: '좌우/상하',
       btnFitView: '화면 맞춤',
       btnCalculator: '계산기',
@@ -180,8 +187,15 @@
     },
     ja: {
       langBtnLabel: '한국어',
+      btnSwitchToMobileUi: 'モバイルUI',
+      btnSwitchToMobileUiTitle: 'モバイル/フォルドUIに切替',
       themeDark: 'ダーク',
       themeLight: 'ライト',
+      btnOpenJson: 'JSONを開く',
+      memoPadTitle: 'メモパッド',
+      btnMemoTypography: '書式 ▾',
+      btnMemoTypographyTitle: '文字書式設定',
+      btnMemoAlign: '配置 ▾',
       btnOrientation: '左右/上下',
       btnFitView: '全体表示',
       btnCalculator: '電卓',
@@ -378,6 +392,7 @@
 
   function applyLanguageUI() {
     document.documentElement.lang = currentLang;
+    if (global.QSMobileShell?.applyLanguage) global.QSMobileShell.applyLanguage(currentLang);
     const langBtn = document.getElementById('btnLangToggle');
     if (langBtn) langBtn.textContent = t('langBtnLabel');
 
@@ -400,6 +415,12 @@
       }
     });
 
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      const val = I18N[currentLang] && I18N[currentLang][key];
+      if (val) el.setAttribute('placeholder', val);
+    });
+
     const searchInput = document.getElementById('sidebarSearchInput');
     if (searchInput) searchInput.placeholder = t('searchPlaceholder');
 
@@ -409,10 +430,9 @@
     const memoEl = document.getElementById('memoText');
     if (memoEl) memoEl.setAttribute('placeholder', t('memoPlaceholder'));
 
-    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const status = global.QSStorage?.getStatus?.();
     const badge = document.getElementById('folderNameBadge');
-    const hasBadgeFolder = status && (isMobile ? Boolean(status.driveFolderName) : Boolean(status.localFolderName));
+    const hasBadgeFolder = Boolean(status && (status.driveFolderName || status.localFolderName));
     if (badge && !hasBadgeFolder) {
       badge.textContent = t('folderUnset');
     }
@@ -727,13 +747,13 @@
 
   // --- 5. 확장 컬러 팝오버 ---
   const RAINBOW_COLORS = [
-    { hex: '#ef4444', name: 'Red / 빨강' },
-    { hex: '#f97316', name: 'Orange / 주황' },
-    { hex: '#eab308', name: 'Yellow / 노랑' },
-    { hex: '#22c55e', name: 'Green / 초록' },
-    { hex: '#3b82f6', name: 'Blue / 파랑' },
-    { hex: '#4f46e5', name: 'Indigo / 남색' },
-    { hex: '#a855f7', name: 'Violet / 보라' }
+    { hex: '#ef4444', ko: 'Red / 빨강', ja: 'Red / 赤' },
+    { hex: '#f97316', ko: 'Orange / 주황', ja: 'Orange / 橙' },
+    { hex: '#eab308', ko: 'Yellow / 노랑', ja: 'Yellow / 黄' },
+    { hex: '#22c55e', ko: 'Green / 초록', ja: 'Green / 緑' },
+    { hex: '#3b82f6', ko: 'Blue / 파랑', ja: 'Blue / 青' },
+    { hex: '#4f46e5', ko: 'Indigo / 남색', ja: 'Indigo / 藍' },
+    { hex: '#a855f7', ko: 'Violet / 보라', ja: 'Violet / 紫' }
   ];
   let customSavedColors = [];
   try {
@@ -772,7 +792,7 @@
         const chip = document.createElement('div');
         chip.className = 'palette-chip';
         chip.style.backgroundColor = item.hex;
-        chip.title = item.name;
+        chip.title = currentLang === 'ja' ? item.ja : item.ko;
         chip.onclick = () => applyColorFromPopover(item.hex);
         rainbowRow.appendChild(chip);
       });
@@ -2131,7 +2151,9 @@
 
   async function selectProjectFolder() {
     if (!global.QSStorage?.isLocalFolderSupported?.()) {
-      showToast('이 브라우저에서는 로컬 폴더 선택을 지원하지 않습니다. Google Drive 또는 로컬 드래프트를 이용하세요.');
+      showToast(currentLang === 'ja'
+        ? 'このブラウザではローカルフォルダ選択に対応していません。Google Driveまたはローカルドラフトをご利用ください。'
+        : '이 브라우저에서는 로컬 폴더 선택을 지원하지 않습니다. Google Drive 또는 로컬 드래프트를 이용하세요.');
       return;
     }
     const res = await global.QSStorage.selectLocalFolder();
@@ -2295,7 +2317,8 @@
       const metaDiv = document.createElement('div');
       metaDiv.className = 'file-item-meta tabular';
       const srcTag = f.sourceType === 'gdrive' ? 'Drive' : (f.sourceType === 'local_folder' ? 'Local' : 'Draft');
-      metaDiv.textContent = `${dateStr} · ${srcTag}${f.pendingSync ? ' · 대기' : ''}`;
+      const pendingTag = f.pendingSync ? (currentLang === 'ja' ? ' · 待機' : ' · 대기') : '';
+      metaDiv.textContent = `${dateStr} · ${srcTag}${pendingTag}`;
 
       infoDiv.appendChild(nameDiv);
       infoDiv.appendChild(metaDiv);
@@ -2307,7 +2330,7 @@
       const btnRen = document.createElement('button');
       btnRen.type = 'button';
       btnRen.className = 'icon-mini-btn';
-      btnRen.textContent = '이름';
+      btnRen.textContent = currentLang === 'ja' ? '名前' : '이름';
       btnRen.onclick = (ev) => {
         ev.stopPropagation();
         renameProjectEntry(f);
@@ -2316,7 +2339,7 @@
       const btnDel = document.createElement('button');
       btnDel.type = 'button';
       btnDel.className = 'icon-mini-btn danger';
-      btnDel.textContent = '삭제';
+      btnDel.textContent = currentLang === 'ja' ? '削除' : '삭제';
       btnDel.onclick = (ev) => {
         ev.stopPropagation();
         deleteProjectEntry(f);
@@ -2338,7 +2361,7 @@
     if (entry.sourceType === 'gdrive' && entry.id) {
       const res = await global.QSStorage.loadDriveFile(entry.id);
       if (!res?.ok) {
-        showToast(res?.message || 'Drive 파일을 불러오지 못했습니다.');
+        showToast(res?.message || (currentLang === 'ja' ? 'Driveファイルを開けませんでした。' : 'Drive 파일을 불러오지 못했습니다.'));
         return;
       }
       await applyLoadedProjectData(res.text);
@@ -2380,7 +2403,7 @@
 
     if (entry.sourceType === 'gdrive' && entry.id) {
       const res = await global.QSStorage.renameDriveFile(entry.id, inputName);
-      if (!res?.ok) showToast(res?.message || '이름 변경 실패');
+      if (!res?.ok) showToast(res?.message || (currentLang === 'ja' ? '名前変更に失敗しました。' : '이름 변경 실패'));
       else if (currentFileName === entry.name) {
         currentFileName = res.file.name;
         updateFileStatusUI();
@@ -2411,7 +2434,7 @@
 
     if (entry.sourceType === 'gdrive' && entry.id) {
       const res = await global.QSStorage.trashDriveFile(entry.id);
-      if (!res?.ok) showToast(res?.message || '삭제 실패');
+      if (!res?.ok) showToast(res?.message || (currentLang === 'ja' ? '削除に失敗しました。' : '삭제 실패'));
       else if (currentFileName === entry.name) {
         currentFileName = null;
         markDirty();
@@ -2462,7 +2485,7 @@
   async function loadFileFromProjectFolder(fileHandle, fileName) {
     const res = await global.QSStorage.loadLocalFolderFile(fileHandle);
     if (!res?.ok) {
-      showToast(res?.message || '파일을 불러오지 못했습니다.');
+      showToast(res?.message || (currentLang === 'ja' ? 'ファイルを読み込めませんでした。' : '파일을 불러오지 못했습니다.'));
       return;
     }
     await applyLoadedProjectData(res.text);
@@ -2569,13 +2592,17 @@
             currentFileName = res.file.name;
             markClean();
             await refreshFolderFiles();
-            showToast(`Google Drive 최신본 [${res.file.name}]을 불러왔습니다.`);
+            showToast(currentLang === 'ja'
+              ? `Google Drive 最新版 [${res.file.name}] を読み込みました。`
+              : `Google Drive 최신본 [${res.file.name}]을 불러왔습니다.`);
             return true;
           }
           currentFileName = res.file?.name || finalName;
           markClean();
           await refreshFolderFiles();
-          showToast(`Google Drive [${currentFileName}] 저장 완료`);
+          showToast(currentLang === 'ja'
+            ? `Google Drive [${currentFileName}] 保存完了`
+            : `Google Drive [${currentFileName}] 저장 완료`);
           return true;
         }
         if (res?.cancelled) return false;
@@ -2598,7 +2625,9 @@
       global.QSStorage.setPendingSync(true);
       markClean();
       await refreshFolderFiles();
-      showToast(`오프라인 로컬 드래프트 [${finalName}]에 임시 저장되었습니다.`);
+      showToast(currentLang === 'ja'
+        ? `オフラインローカルドラフト [${finalName}] に一時保存しました。`
+        : `오프라인 로컬 드래프트 [${finalName}]에 임시 저장되었습니다.`);
       return true;
     }
 
@@ -2610,7 +2639,9 @@
         currentFileName = res.fileName;
         markClean();
         await refreshFolderFiles();
-        showToast(`[${res.fileName}] 로컬 폴더 저장 완료`);
+        showToast(currentLang === 'ja'
+          ? `[${res.fileName}] ローカルフォルダ保存完了`
+          : `[${res.fileName}] 로컬 폴더 저장 완료`);
         return true;
       }
       if (res?.message) showToast(res.message);
@@ -2638,7 +2669,7 @@
     currentFileName = finalName;
     markClean();
     await refreshFolderFiles();
-    showToast(`[${finalName}] 저장 완료`);
+    showToast(currentLang === 'ja' ? `[${finalName}] 保存完了` : `[${finalName}] 저장 완료`);
     return true;
   }
 
@@ -2646,7 +2677,9 @@
     if (!global.QSStorage || !global.QSMobileShell?.isMobileViewport?.()) return;
     const st = global.QSStorage.getStatus();
     if (!st.online || !st.isAuthenticated || !st.driveFolderId) {
-      showToast('Google Drive 연결 및 폴더 선택 후 동기화할 수 있습니다.');
+      showToast(currentLang === 'ja'
+        ? 'Google Drive接続およびフォルダ選択後に同期できます。'
+        : 'Google Drive 연결 및 폴더 선택 후 동기화할 수 있습니다.');
       return;
     }
     const targetName = currentFileName || `Workspace_${getFormattedTimestamp()}.json`;
@@ -2811,7 +2844,7 @@
         ? `キャンバスサイズ ${wInput}×${hInput}px 適用（基準: ${step}px）`
         : `캔버스 크기 ${wInput}×${hInput}px 적용 (기준: ${step}px)`);
     } else {
-      showToast('최소 100px 이상 입력해 주세요.');
+      showToast(currentLang === 'ja' ? '100px以上で入力してください。' : '최소 100px 이상 입력해 주세요.');
     }
   }
 
@@ -4847,7 +4880,9 @@
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
         showToast(currentLang === 'ja' ? '作業内容をクリップボードにコピーしました。' : '작업내용이 클립보드에 복사되었습니다.');
       } else {
-        throw new Error('이 브라우저에서는 이미지 클립보드 복사를 지원하지 않습니다.');
+        throw new Error(currentLang === 'ja'
+          ? 'このブラウザは画像のクリップボードコピーに対応していません。'
+          : '이 브라우저에서는 이미지 클립보드 복사를 지원하지 않습니다.');
       }
     } catch (err) {
       showToast(err.message);
@@ -4942,7 +4977,7 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast(`${baseName}.png 저장 완료`);
+        showToast(currentLang === 'ja' ? `${baseName}.png 保存完了` : `${baseName}.png 저장 완료`);
       }, 'image/png');
     } else if (format === 'json') {
       await saveJsonToActiveTarget(baseName, true);
@@ -5209,7 +5244,7 @@
         if (global.QSMobileShell?.getTier?.() === 'cover') {
           document.getElementById('calcFloatingWin')?.classList.remove('mobile-show-history');
           const tabBtn = document.getElementById('btnCalcMobileTab');
-          if (tabBtn) tabBtn.textContent = '이력';
+          if (tabBtn) tabBtn.textContent = currentLang === 'ja' ? '履歴' : '이력';
         }
       };
 
@@ -5498,7 +5533,9 @@
           : Promise.resolve('cancel')),
         onAuthRequired: () => {
           if (global.QSMobileShell?.isMobileViewport?.()) {
-            showToast('Google Drive 인증이 필요합니다. 프로젝트 메뉴에서 연결해 주세요.');
+            showToast(currentLang === 'ja'
+              ? 'Google Drive認証が必要です。プロジェクトメニューから接続してください。'
+              : 'Google Drive 인증이 필요합니다. 프로젝트 메뉴에서 연결해 주세요.');
           }
         }
       });

@@ -9,21 +9,325 @@
 
   const SWATCH_COLORS = ['#F2F3F5', '#E5484D', '#F06E35', '#F6C453', '#34D399', '#60A5FA', '#A78BFA'];
   const NUMBER_BADGES = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
-  const SHAPE_LABELS = { rect: '도형: 사각형 ▾', circle: '도형: 원형 ▾', cloud: '도형: 구름 ▾' };
-  const ANNOT_LABELS = { arrow: '주석: 화살표 ▾', darrow: '주석: 양방향 ▾', dim: '주석: 치수선 ▾' };
+  const DEFAULT_SHELL_LANG = 'ko';
+
+  const SHELL_I18N = {
+    ko: {
+      btnMobileOpenProjectTitle: '프로젝트 목록',
+      btnMobileUndoTitle: '실행 취소',
+      lblSplitDirection: '분할 방향',
+      btnOrientationLong: '좌우/상하 전환',
+      lblSplitRatio: '분할 비율 (캔버스 : 메모)',
+      lblInterfaceMode: '화면 UI 모드',
+      btnSwitchToMobileUi: '모바일 UI',
+      btnSwitchToMobileUiTitle: '모바일/폴드 UI로 전환',
+      btnLangToggleTitle: '한국어 / 日本語',
+      btnThemeToggleTitle: '테마 전환',
+      btnHelpModalTitle: '도움말',
+      btnMobileMoreTitle: '더보기',
+      draftRecoveryDefault: '저장되지 않은 로컬 임시 작업이 있습니다.',
+      btnRecoverDraft: '복구하기',
+      btnDiscardDraft: '무시',
+      statusLocalDraft: '로컬 드래프트',
+      statusLocalFolder: '로컬 폴더 연결됨',
+      statusOfflineDraft: '오프라인 · 로컬 드래프트',
+      statusDriveConnected: 'Google Drive 연결됨',
+      statusLocalFolderAuth: '로컬 폴더 (Drive 인증됨)',
+      btnGdriveConnect: 'Drive 연결',
+      btnGdriveDisconnect: '연결 해제',
+      btnSelectGdriveFolder: 'Drive 폴더 선택',
+      btnToggleDriveClientId: 'ID 설정',
+      btnSyncPendingDrive: '동기화',
+      gdriveClientIdPlaceholder: 'Google OAuth Client ID 입력...',
+      btnSaveGdriveClientId: '저장',
+      btnOpenJson: 'JSON 열기',
+      btnRestoreFolderDefault: '이전 폴더 재연결',
+      folderUnset: '미지정',
+      searchPlaceholder: '파일명 검색...',
+      modeFreeTitle: 'Shift=직선',
+      titlePenColor: '선 색상',
+      titleFillColor: '채우기 색상',
+      canvasTextPlaceholder: '텍스트 입력...',
+      mobTabDrawTitle: '그리기 모드',
+      mobTabDraw: '그리기',
+      mobTabSelectTitle: '선택/이동 모드',
+      mobTabSelect: '선택',
+      modeFree: '선분',
+      mobTextbox: '텍스트',
+      mobSelectOpts: '옵션/크기',
+      mobLayerMgr: '레이어',
+      titleMobStyle: '스타일 설정',
+      btnInsertImage: '이미지 삽입',
+      modeEraser: '지우개',
+      titleOpenMemo: '메모 패드 열기',
+      memoPadTitle: '메모 패드',
+      titleMemoSnapCycle: '시트 크기 전환',
+      titleCloseMemo: '메모 닫기',
+      btnMemoTypography: '서식 ▾',
+      btnMemoTypographyTitle: '글자 서식 설정',
+      lblTypographyConfig: '제목/본문 크기 & 굵기',
+      btnMemoAlign: '정렬 ▾',
+      titleHighlightColor: '형광펜 색상',
+      titleTextColor: '글자 색상',
+      sheetShapeTitle: '도형 도구',
+      modeRect: '사각형',
+      modeCircle: '원형',
+      mobCloud: '구름마크',
+      sheetAnnotTitle: '주석 도구',
+      modeArrow: '화살표',
+      mobDarrow: '양방향',
+      modeDim: '치수선',
+      sheetNumberTitle: '순번 선택',
+      sheetStyleTitle: '스타일 및 텍스트상자',
+      lblStrokeColor: '선 색상',
+      btnDetailPalette: '상세 팔레트',
+      lblStrokeWidth: '선 굵기',
+      lblFillColor: '채우기 색상',
+      lblOpacity: '불투명도',
+      lblTbSizePx: '텍스트상자 크기 (px)',
+      lblBorderShow: '테두리 표시',
+      lblLeaderAttach: '2단 지시선 결합',
+      sheetCanvasGridTitle: '캔버스 및 모눈 설정',
+      lblCanvasSpecPx: '대지 규격 (px)',
+      btnApply: '적용',
+      lblShowGrid: '모눈 표시',
+      lblGridSnap: '격자 스냅',
+      btnClearCanvasAll: '캔버스 객체 전체 삭제',
+      btnCancel: '취소',
+      btnConfirmDelete: '삭제 확인',
+      sheetSelectTitle: '선택 필터 및 크기',
+      lblSelectImageObj: '이미지 객체 선택',
+      lblSelectDrawObj: '그리기 객체 선택',
+      lblSizeWhPx: '크기 (W × H px)',
+      lblScalePct: '비율 (%)',
+      sheetMoreTitle: '작업 및 환경 설정',
+      mobSaveWork: '작업 저장 (PNG / JSON)',
+      mobLoadJson: 'JSON 파일 불러오기',
+      mobCopyMerged: '병합 이미지 복사',
+      mobFitView: '화면 맞춤 (Fit to View)',
+      mobOpenCalc: '계산기 열기',
+      mobToggleOrient: '분할 방향 전환',
+      lblLangTheme: '언어 / 테마',
+      btnLangShort: '한/日',
+      btnThemeShort: '테마',
+      mobHelpGuide: '단축키 및 터치 가이드',
+      modalDriveConflictTitle: 'Google Drive 버전 충돌 감지',
+      driveConflictDescDefault: '원격 Drive 파일이 다른 기기에서 더 최근에 수정되었습니다.',
+      lblConflictSaveAsName: '새 이름으로 저장 시 파일명',
+      btnConflictOverwrite: '원격 덮어쓰기',
+      btnConflictLoadLatest: '최신본 불러오기',
+      btnConflictSaveAs: '새 이름으로 저장',
+      modalDriveFolderTitle: 'Google Drive 폴더 선택',
+      driveFolderSearchPlaceholder: '폴더 검색...',
+      btnRefreshFolder: '새로고침',
+      btnDriveFolderUp: '← 상위',
+      driveRootName: '내 드라이브',
+      btnSelectCurrentDriveFolder: '이 폴더 선택',
+      btnClose: '닫기',
+      toastDefault: '알림',
+      shapeFallback: '도형 ▾',
+      annotFallback: '주석 ▾',
+      numberLabelPrefix: '순번',
+      memoLineUnit: '줄',
+      calcTabHistory: '이력',
+      calcTabKeypad: '키패드',
+      fileNewWork: '새 작업',
+      draftRecoveredToast: '임시 작업을 복구했습니다',
+      draftRecoverErrorToast: '임시 작업 복구 중 오류가 발생했습니다',
+      clientIdSavedToast: 'Google Client ID가 저장되었습니다',
+      clientIdInvalidToast: 'Client ID 형식을 확인하세요',
+      driveConnectFailToast: 'Google Drive 연결을 완료하지 못했습니다',
+      driveSearchResultLabel: '전체 드라이브 검색 결과',
+      driveLoadingFolders: 'Google Drive 폴더를 불러오는 중...',
+      driveNeedConnectFolders: 'Drive 연결 후 폴더를 선택할 수 있습니다.',
+      driveNoSearchFolders: '검색어와 일치하는 폴더가 없습니다.',
+      driveNoSubfolders: '하위 폴더가 없습니다. 상단 [이 폴더 선택]으로 지정할 수 있습니다.',
+      driveParentPrefix: '상위 폴더: ',
+      driveSelectBtn: '선택',
+      driveSyncHintToast: '저장 버튼으로 Google Drive에 동기화할 수 있습니다.',
+      conflictFileFallback: '파일'
+    },
+    ja: {
+      btnMobileOpenProjectTitle: 'プロジェクト一覧',
+      btnMobileUndoTitle: '元に戻す',
+      lblSplitDirection: '分割方向',
+      btnOrientationLong: '左右/上下切替',
+      lblSplitRatio: '分割比率 (キャンバス : メモ)',
+      lblInterfaceMode: '画面UIモード',
+      btnSwitchToMobileUi: 'モバイルUI',
+      btnSwitchToMobileUiTitle: 'モバイル/折り畳みUIへ切替',
+      btnLangToggleTitle: '日本語 / 한국어',
+      btnThemeToggleTitle: 'テーマ切替',
+      btnHelpModalTitle: 'ヘルプ',
+      btnMobileMoreTitle: 'その他',
+      draftRecoveryDefault: '未保存のローカル一時作業があります。',
+      btnRecoverDraft: '復元',
+      btnDiscardDraft: '破棄',
+      statusLocalDraft: 'ローカルドラフト',
+      statusLocalFolder: 'ローカルフォルダ接続済み',
+      statusOfflineDraft: 'オフライン・ローカルドラフト',
+      statusDriveConnected: 'Google Drive 接続済み',
+      statusLocalFolderAuth: 'ローカルフォルダ (Drive 認証済み)',
+      btnGdriveConnect: 'Drive 接続',
+      btnGdriveDisconnect: '接続解除',
+      btnSelectGdriveFolder: 'Drive フォルダ選択',
+      btnToggleDriveClientId: 'ID設定',
+      btnSyncPendingDrive: '同期',
+      gdriveClientIdPlaceholder: 'Google OAuth Client ID を入力...',
+      btnSaveGdriveClientId: '保存',
+      btnOpenJson: 'JSONを開く',
+      btnRestoreFolderDefault: '以前のフォルダに再接続',
+      folderUnset: '未指定',
+      searchPlaceholder: 'ファイル名を検索...',
+      modeFreeTitle: 'Shift=直線',
+      titlePenColor: '線の色',
+      titleFillColor: '塗りつぶし色',
+      canvasTextPlaceholder: 'テキスト入力...',
+      mobTabDrawTitle: '描画モード',
+      mobTabDraw: '描画',
+      mobTabSelectTitle: '選択/移動モード',
+      mobTabSelect: '選択',
+      modeFree: '線分',
+      mobTextbox: 'テキスト',
+      mobSelectOpts: 'オプション/サイズ',
+      mobLayerMgr: 'レイヤー',
+      titleMobStyle: 'スタイル設定',
+      btnInsertImage: '画像挿入',
+      modeEraser: '消しゴム',
+      titleOpenMemo: 'メモパッドを開く',
+      memoPadTitle: 'メモパッド',
+      titleMemoSnapCycle: 'シートサイズ切替',
+      titleCloseMemo: 'メモを閉じる',
+      btnMemoTypography: '書式 ▾',
+      btnMemoTypographyTitle: '文字書式設定',
+      lblTypographyConfig: '見出し・本文サイズ＆太字',
+      btnMemoAlign: '配置 ▾',
+      titleHighlightColor: 'マーカー色',
+      titleTextColor: '文字色',
+      sheetShapeTitle: '図形ツール',
+      modeRect: '四角形',
+      modeCircle: '円形',
+      mobCloud: '雲マーク',
+      sheetAnnotTitle: '注釈ツール',
+      modeArrow: '矢印',
+      mobDarrow: '双方向',
+      modeDim: '寸法線',
+      sheetNumberTitle: '番号選択',
+      sheetStyleTitle: 'スタイル・テキストボックス',
+      lblStrokeColor: '線の色',
+      btnDetailPalette: '詳細パレット',
+      lblStrokeWidth: '線の太さ',
+      lblFillColor: '塗りつぶし色',
+      lblOpacity: '不透明度',
+      lblTbSizePx: 'テキストサイズ (px)',
+      lblBorderShow: '枠線を表示',
+      lblLeaderAttach: '2段引出線を結合',
+      sheetCanvasGridTitle: 'キャンバス・グリッド設定',
+      lblCanvasSpecPx: 'キャンバス寸法 (px)',
+      btnApply: '適用',
+      lblShowGrid: 'グリッド表示',
+      lblGridSnap: 'グリッドスナップ',
+      btnClearCanvasAll: 'キャンバスをすべて削除',
+      btnCancel: 'キャンセル',
+      btnConfirmDelete: '削除を確定',
+      sheetSelectTitle: '選択フィルタ・サイズ',
+      lblSelectImageObj: '画像オブジェクト選択',
+      lblSelectDrawObj: '描画オブジェクト選択',
+      lblSizeWhPx: 'サイズ (W × H px)',
+      lblScalePct: '比率 (%)',
+      sheetMoreTitle: '作業・環境設定',
+      mobSaveWork: '作業保存 (PNG / JSON)',
+      mobLoadJson: 'JSONファイルを開く',
+      mobCopyMerged: '結合画像をコピー',
+      mobFitView: '全体表示 (Fit to View)',
+      mobOpenCalc: '電卓を開く',
+      mobToggleOrient: '分割方向を切替',
+      lblLangTheme: '言語 / テーマ',
+      btnLangShort: '日/韓',
+      btnThemeShort: 'テーマ',
+      mobHelpGuide: 'ショートカット＆操作ガイド',
+      modalDriveConflictTitle: 'Google Drive バージョン競合を検出',
+      driveConflictDescDefault: 'リモートのDriveファイルが他の端末でより新しく更新されています。',
+      lblConflictSaveAsName: '別名保存時のファイル名',
+      btnConflictOverwrite: 'リモート上書き',
+      btnConflictLoadLatest: '最新版を読込',
+      btnConflictSaveAs: '別名で保存',
+      modalDriveFolderTitle: 'Google Drive フォルダ選択',
+      driveFolderSearchPlaceholder: 'フォルダ検索...',
+      btnRefreshFolder: '更新',
+      btnDriveFolderUp: '← 上へ',
+      driveRootName: 'マイドライブ',
+      btnSelectCurrentDriveFolder: 'このフォルダを選択',
+      btnClose: '閉じる',
+      toastDefault: '通知',
+      shapeFallback: '図形 ▾',
+      annotFallback: '注釈 ▾',
+      numberLabelPrefix: '番号',
+      memoLineUnit: '行',
+      calcTabHistory: '履歴',
+      calcTabKeypad: 'キーパッド',
+      fileNewWork: '新規作業',
+      draftRecoveredToast: '一時作業を復元しました',
+      draftRecoverErrorToast: '一時作業の復元中にエラーが発生しました',
+      clientIdSavedToast: 'Google Client ID を保存しました',
+      clientIdInvalidToast: 'Client ID の形式を確認してください',
+      driveConnectFailToast: 'Google Drive への接続を完了できませんでした',
+      driveSearchResultLabel: 'ドライブ全体の検索結果',
+      driveLoadingFolders: 'Google Drive フォルダを読み込み中...',
+      driveNeedConnectFolders: 'Drive 接続後にフォルダを選択できます。',
+      driveNoSearchFolders: '一致するフォルダがありません。',
+      driveNoSubfolders: 'サブフォルダがありません。上部の [このフォルダを選択] で指定できます。',
+      driveParentPrefix: '親フォルダ: ',
+      driveSelectBtn: '選択',
+      driveSyncHintToast: '保存ボタンから Google Drive へ同期できます。',
+      conflictFileFallback: 'ファイル'
+    }
+  };
+
+  const SHAPE_LABELS = {
+    ko: { rect: '도형: 사각형 ▾', circle: '도형: 원형 ▾', cloud: '도형: 구름 ▾' },
+    ja: { rect: '図形: 四角形 ▾', circle: '図形: 円形 ▾', cloud: '図形: 雲 ▾' }
+  };
+  const ANNOT_LABELS = {
+    ko: { arrow: '주석: 화살표 ▾', darrow: '주석: 양방향 ▾', dim: '주석: 치수선 ▾' },
+    ja: { arrow: '注釈: 矢印 ▾', darrow: '注釈: 双方向 ▾', dim: '注釈: 寸法線 ▾' }
+  };
 
   const UI_MODE_KEY = 'qs_ui_mode';
   const UI_MODE_ORDER = ['auto', 'mobile', 'desktop'];
   const UI_MODE_LABELS = {
-    auto: '화면 UI: 자동',
-    mobile: '화면 UI: 폴드·모바일',
-    desktop: '화면 UI: 데스크톱'
+    ko: {
+      auto: '화면 UI: 자동',
+      mobile: '화면 UI: 폴드·모바일',
+      desktop: '화면 UI: 데스크톱'
+    },
+    ja: {
+      auto: '画面UI: 自動',
+      mobile: '画面UI: 折り畳み・モバイル',
+      desktop: '画面UI: デスクトップ'
+    }
   };
+
+  function resolveShellLang(lang) {
+    if (lang === 'ko' || lang === 'ja') return lang;
+    try {
+      const saved = localStorage.getItem('qs_lang');
+      if (saved === 'ko' || saved === 'ja') return saved;
+    } catch (_) {}
+    return DEFAULT_SHELL_LANG;
+  }
+
+  let currentShellLang = resolveShellLang();
+
+  function shellT(key) {
+    const dict = SHELL_I18N[currentShellLang] || SHELL_I18N[DEFAULT_SHELL_LANG];
+    return dict[key] || SHELL_I18N.ko[key] || key;
+  }
 
   let coverMemoState = 'collapsed'; // 'collapsed' | 'half' | 'full'
   let conflictResolver = null;
   let cachedDriveFolders = [];
-  let driveFolderStack = [{ id: 'root', name: '내 드라이브' }];
+  let driveFolderStack = [{ id: 'root', name: shellT('driveRootName') }];
   let driveFolderSearchTimer = null;
   let pendingAutosaveDraft = null;
   let lastViewportWidth = window.innerWidth;
@@ -79,7 +383,8 @@
   }
 
   function updateUiModeButtons() {
-    const label = UI_MODE_LABELS[getUiMode()] || UI_MODE_LABELS.auto;
+    const labels = UI_MODE_LABELS[currentShellLang] || UI_MODE_LABELS[DEFAULT_SHELL_LANG];
+    const label = labels[getUiMode()] || labels.auto;
     if ($('btnMobUiMode')) $('btnMobUiMode').textContent = label;
     if ($('btnDesktopUiMode')) $('btnDesktopUiMode').textContent = label;
   }
@@ -114,7 +419,8 @@
       if (typeof window.refreshFolderFiles === 'function') window.refreshFolderFiles();
     }
     if (typeof window.requestRender === 'function') window.requestRender();
-    if (typeof window.showToast === 'function') window.showToast(UI_MODE_LABELS[next]);
+    const labels = UI_MODE_LABELS[currentShellLang] || UI_MODE_LABELS[DEFAULT_SHELL_LANG];
+    if (typeof window.showToast === 'function') window.showToast(labels[next] || labels.auto);
   }
 
   function cycleUiMode() {
@@ -508,9 +814,11 @@
     else if ($('btnGroupAnnot')?.classList.contains('active')) activeTool = activeAnnot;
 
     const curNum = $('numberSelect')?.value || '①';
-    if ($('btnMobShape')) $('btnMobShape').textContent = SHAPE_LABELS[activeShape] || '도형 ▾';
-    if ($('btnMobAnnot')) $('btnMobAnnot').textContent = ANNOT_LABELS[activeAnnot] || '주석 ▾';
-    if ($('btnMobNumber')) $('btnMobNumber').textContent = `순번 ${curNum} ▾`;
+    const shapeMap = SHAPE_LABELS[currentShellLang] || SHAPE_LABELS[DEFAULT_SHELL_LANG];
+    const annotMap = ANNOT_LABELS[currentShellLang] || ANNOT_LABELS[DEFAULT_SHELL_LANG];
+    if ($('btnMobShape')) $('btnMobShape').textContent = shapeMap[activeShape] || shellT('shapeFallback');
+    if ($('btnMobAnnot')) $('btnMobAnnot').textContent = annotMap[activeAnnot] || shellT('annotFallback');
+    if ($('btnMobNumber')) $('btnMobNumber').textContent = `${shellT('numberLabelPrefix')} ${curNum} ▾`;
 
     $('btnMobEraser')?.classList.toggle('active', activeTool === 'eraser');
     $('btnMobFree')?.classList.toggle('active', activeTool === 'free');
@@ -575,7 +883,7 @@
     const out = $('memoLineCount');
     if (!memo || !out) return;
     const lines = (memo.innerText || '').trim().split(/\n+/).filter(Boolean).length;
-    out.textContent = `${lines}줄`;
+    out.textContent = `${lines}${shellT('memoLineUnit')}`;
   }
 
   function setDirtyIndicatorState(state, labelText) {
@@ -656,7 +964,7 @@
     const btn = $('btnCalcMobileTab');
     if (!win) return;
     const showHist = win.classList.toggle('mobile-show-history');
-    if (btn) btn.textContent = showHist ? '키패드' : '이력';
+    if (btn) btn.textContent = showHist ? shellT('calcTabKeypad') : shellT('calcTabHistory');
   }
 
   /* ------------------------------------------------------------------------
@@ -699,15 +1007,15 @@
       badge.classList.remove('connected', 'offline');
       if (!status.online) {
         badge.classList.add('offline');
-        text.textContent = '오프라인 · 로컬 드래프트';
+        text.textContent = shellT('statusOfflineDraft');
       } else if (status.mode === 'gdrive' && status.isAuthenticated) {
         badge.classList.add('connected');
-        text.textContent = 'Google Drive 연결됨';
+        text.textContent = shellT('statusDriveConnected');
       } else if (status.mode === 'local_folder' && status.localFolderName) {
         badge.classList.add('connected');
-        text.textContent = status.isAuthenticated ? '로컬 폴더 (Drive 인증됨)' : '로컬 폴더 연결됨';
+        text.textContent = status.isAuthenticated ? shellT('statusLocalFolderAuth') : shellT('statusLocalFolder');
       } else {
-        text.textContent = '로컬 드래프트';
+        text.textContent = shellT('statusLocalDraft');
       }
     }
 
@@ -718,6 +1026,7 @@
     if (folderBadge) {
       if (status.driveFolderName) folderBadge.textContent = status.driveFolderName;
       else if (status.localFolderName) folderBadge.textContent = status.localFolderName;
+      else folderBadge.textContent = shellT('folderUnset');
     }
   }
 
@@ -751,7 +1060,7 @@
       syncDriveClientIdRowVisibility();
     }
     if (typeof window.showToast === 'function') {
-      window.showToast(res.ok ? 'Google Client ID가 저장되었습니다' : (res.message || res.reason || 'Client ID 형식을 확인하세요'));
+      window.showToast(res.ok ? shellT('clientIdSavedToast') : (res.message || res.reason || shellT('clientIdInvalidToast')));
     }
   }
 
@@ -760,7 +1069,7 @@
     const res = await window.QSStorage.connectDrive({ prompt: 'consent' });
     if (!res?.ok) {
       if (typeof window.showToast === 'function') {
-        window.showToast(res?.message || res?.reason || 'Google Drive 연결을 완료하지 못했습니다');
+        window.showToast(res?.message || res?.reason || shellT('driveConnectFailToast'));
       }
       return;
     }
@@ -785,8 +1094,11 @@
     if (upBtn) upBtn.disabled = Boolean(isSearching || isRoot);
     if (selectCurBtn) selectCurBtn.disabled = Boolean(isSearching || isRoot);
     if (crumb) {
+      if (driveFolderStack[0] && driveFolderStack[0].id === 'root') {
+        driveFolderStack[0].name = shellT('driveRootName');
+      }
       crumb.textContent = isSearching
-        ? '전체 드라이브 검색 결과'
+        ? shellT('driveSearchResultLabel')
         : driveFolderStack.map(item => item.name).join(' / ');
     }
   }
@@ -805,12 +1117,12 @@
     const q = (queryText || '').trim();
     const isSearching = Boolean(q);
     updateDriveFolderNavUI(isSearching);
-    listEl.textContent = 'Google Drive 폴더를 불러오는 중...';
+    listEl.textContent = shellT('driveLoadingFolders');
 
-    const current = driveFolderStack[driveFolderStack.length - 1] || { id: 'root', name: '내 드라이브' };
+    const current = driveFolderStack[driveFolderStack.length - 1] || { id: 'root', name: shellT('driveRootName') };
     const res = await window.QSStorage.listDriveFolders(isSearching ? { query: q } : { parentId: current.id });
     if (!res?.ok) {
-      listEl.textContent = res?.message || res?.reason || 'Drive 연결 후 폴더를 선택할 수 있습니다.';
+      listEl.textContent = res?.message || res?.reason || shellT('driveNeedConnectFolders');
       return;
     }
     cachedDriveFolders = res.folders || [];
@@ -822,7 +1134,7 @@
     const modal = $('driveFolderModal');
     if (!modal) return;
 
-    driveFolderStack = [{ id: 'root', name: '내 드라이브' }];
+    driveFolderStack = [{ id: 'root', name: shellT('driveRootName') }];
     if ($('driveFolderSearchInput')) $('driveFolderSearchInput').value = '';
     modal.classList.add('open');
     await loadDriveFolderLevel('');
@@ -853,7 +1165,7 @@
     if (!folders.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-folder-msg';
-      empty.textContent = isSearching ? '검색어와 일치하는 폴더가 없습니다.' : '하위 폴더가 없습니다. 상단 [이 폴더 선택]으로 지정할 수 있습니다.';
+      empty.textContent = isSearching ? shellT('driveNoSearchFolders') : shellT('driveNoSubfolders');
       listEl.appendChild(empty);
       return;
     }
@@ -874,14 +1186,14 @@
       if (folder.parentName) {
         const metaSpan = document.createElement('span');
         metaSpan.className = 'file-item-meta';
-        metaSpan.textContent = `상위 폴더: ${folder.parentName}`;
+        metaSpan.textContent = `${shellT('driveParentPrefix')}${folder.parentName}`;
         info.appendChild(metaSpan);
       }
 
       const selectBtn = document.createElement('button');
       selectBtn.type = 'button';
       selectBtn.className = 'tool-btn ghost';
-      selectBtn.textContent = '선택';
+      selectBtn.textContent = shellT('driveSelectBtn');
       selectBtn.onclick = (e) => {
         e.stopPropagation();
         applySelectedDriveFolder(folder.id, folder.name);
@@ -893,7 +1205,7 @@
       const enterSubfolder = () => {
         if (isSearching) {
           driveFolderStack = [
-            { id: 'root', name: '내 드라이브' },
+            { id: 'root', name: shellT('driveRootName') },
             { id: folder.id, name: folder.name }
           ];
           if ($('driveFolderSearchInput')) $('driveFolderSearchInput').value = '';
@@ -926,13 +1238,29 @@
     $('driveFolderModal')?.classList.remove('open');
   }
 
+  function formatConflictDesc(info) {
+    const name = info?.fileName || shellT('conflictFileFallback');
+    const time = info?.remoteModifiedTime || '-';
+    if (currentShellLang === 'ja') {
+      return `${name} は他の端末で更新されています。（リモート: ${time}）`;
+    }
+    return `${name}이(가) 다른 기기에서 수정되었습니다. (원격: ${time})`;
+  }
+
+  function formatDraftBannerText(fileName) {
+    if (currentShellLang === 'ja') {
+      return `未保存の一時作業("${fileName}")が残っています。`;
+    }
+    return `미저장 임시 작업("${fileName}")이 남아 있습니다.`;
+  }
+
   function openDriveConflictModal(info) {
     const modal = $('driveConflictModal');
     if (!modal) return Promise.resolve('cancel');
     const desc = $('driveConflictDesc');
     const input = $('conflictSaveAsInput');
     if (desc) {
-      desc.textContent = `${info.fileName || '파일'}이(가) 다른 기기에서 수정되었습니다. (원격: ${info.remoteModifiedTime || '-'})`;
+      desc.textContent = formatConflictDesc(info);
     }
     if (input) {
       const base = (info.fileName || 'sketch.json').replace(/\.json$/i, '');
@@ -962,8 +1290,10 @@
     const banner = $('draftRecoveryBanner');
     const text = $('draftRecoveryText');
     if (!banner) return;
-    if (text && draft?.fileName) {
-      text.textContent = `미저장 임시 작업("${draft.fileName}")이 남아 있습니다.`;
+    if (text) {
+      text.textContent = draft?.fileName
+        ? formatDraftBannerText(draft.fileName)
+        : shellT('draftRecoveryDefault');
     }
     banner.classList.add('open');
   }
@@ -981,7 +1311,7 @@
         if (draft.fileName && $('activeFileNameText')) $('activeFileNameText').textContent = draft.fileName;
         if (window.QSStorage?.setCurrentFileMeta) {
           window.QSStorage.setCurrentFileMeta({
-            fileName: draft.fileName || '새 작업',
+            fileName: draft.fileName || shellT('fileNewWork'),
             sourceType: draft.sourceType || 'local_draft',
             driveFileId: draft.driveFileId || null,
             driveModifiedTime: draft.driveModifiedTime || null,
@@ -991,11 +1321,11 @@
         hideDraftRecoveryBanner();
         syncState();
         if (typeof window.showToast === 'function') {
-          window.showToast('임시 작업을 복구했습니다');
+          window.showToast(shellT('draftRecoveredToast'));
         }
       } catch (err) {
         if (typeof window.showToast === 'function') {
-          window.showToast('임시 작업 복구 중 오류가 발생했습니다');
+          window.showToast(shellT('draftRecoverErrorToast'));
         }
       }
       return;
@@ -1018,8 +1348,59 @@
     if (typeof window.syncPendingDraftToDrive === 'function') {
       await window.syncPendingDraftToDrive();
     } else if (typeof window.showToast === 'function') {
-      window.showToast('저장 버튼으로 Google Drive에 동기화할 수 있습니다.');
+      window.showToast(shellT('driveSyncHintToast'));
     }
+  }
+
+  function applyLanguage(lang) {
+    currentShellLang = resolveShellLang(lang);
+    const dict = SHELL_I18N[currentShellLang] || SHELL_I18N[DEFAULT_SHELL_LANG];
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      const val = dict[key];
+      if (!val) return;
+      if (el.querySelector('svg')) {
+        const innerSpan = el.querySelector('span[data-i18n], span.desktop-only-ctrl');
+        if (innerSpan) innerSpan.textContent = val;
+        if (!el.hasAttribute('data-i18n-title')) el.title = val;
+      } else {
+        el.textContent = val;
+      }
+    });
+
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      const val = dict[key];
+      if (val) el.placeholder = val;
+    });
+
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-title');
+      const val = dict[key];
+      if (!val) return;
+      el.title = val;
+      if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', val);
+    });
+
+    const calcBtn = $('btnCalcMobileTab');
+    if (calcBtn) {
+      const showHist = Boolean($('calcFloatingWin')?.classList.contains('mobile-show-history'));
+      calcBtn.textContent = showHist ? shellT('calcTabKeypad') : shellT('calcTabHistory');
+    }
+
+    if ($('draftRecoveryBanner')?.classList.contains('open') && $('draftRecoveryText')) {
+      $('draftRecoveryText').textContent = pendingAutosaveDraft?.fileName
+        ? formatDraftBannerText(pendingAutosaveDraft.fileName)
+        : shellT('draftRecoveryDefault');
+    }
+
+    updateDriveFolderNavUI(Boolean($('driveFolderSearchInput')?.value?.trim()));
+    if (window.QSStorage?.getStatus) {
+      updateStorageStatusUI(window.QSStorage.getStatus());
+    }
+    updateUiModeButtons();
+    syncState();
   }
 
   /* ------------------------------------------------------------------------
@@ -1033,7 +1414,7 @@
     initKeyboardAndMemoWatchers();
     applyCapabilityVisibility();
     syncDriveClientIdRowVisibility();
-    syncState();
+    applyLanguage();
 
     window.addEventListener('resize', () => {
       applyTierClasses();
@@ -1056,6 +1437,7 @@
 
   window.QSMobileShell = {
     init,
+    applyLanguage,
     getTier,
     getUiMode,
     setUiMode,
