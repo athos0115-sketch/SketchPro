@@ -37,7 +37,8 @@
       if (mode === 'mobile') {
         tier = w < 600 ? 'cover' : 'fold';
       } else if (mode !== 'desktop') {
-        var isTouch = (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ||
+        var isTouch = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ||
           (navigator.maxTouchPoints > 0 && !(window.matchMedia && window.matchMedia('(pointer: fine)').matches));
         if (w < 600) tier = 'cover';
         else if (w < 1024 || (w <= 1366 && isTouch)) tier = 'fold';
@@ -136,6 +137,7 @@
       </div>
 
       <div class="inspector-pill desktop-only-ctrl">
+        <button type="button" class="tool-btn" id="btnSwitchToMobileUi" onclick="QSMobileShell.setUiMode('mobile')" title="모바일/폴드 UI로 전환">모바일 UI</button>
         <button type="button" class="tool-btn" id="btnLangToggle" onclick="toggleLanguage()" title="한국어 / 日本語">한국어</button>
         <button type="button" class="tool-btn" id="btnThemeToggle" onclick="toggleTheme()" title="테마 전환">다크</button>
         <button type="button" class="tool-btn" id="btnHelpModal" onclick="openHelpModal()" title="도움말">?</button>

@@ -409,9 +409,11 @@
     const memoEl = document.getElementById('memoText');
     if (memoEl) memoEl.setAttribute('placeholder', t('memoPlaceholder'));
 
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const status = global.QSStorage?.getStatus?.();
     const badge = document.getElementById('folderNameBadge');
-    if (badge && (!status || (!status.driveFolderName && !status.localFolderName))) {
+    const hasBadgeFolder = status && (isMobile ? Boolean(status.driveFolderName) : Boolean(status.localFolderName));
+    if (badge && !hasBadgeFolder) {
       badge.textContent = t('folderUnset');
     }
 
@@ -2170,10 +2172,10 @@
     const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const badge = document.getElementById('folderNameBadge');
     const btnRestore = document.getElementById('btnRestoreFolder');
+    const st = global.QSStorage.getStatus();
 
     if (isMobile) {
       if (btnRestore) btnRestore.style.display = 'none';
-      const st = global.QSStorage.getStatus();
       if (st.activeSource === 'local_folder') {
         global.QSStorage.setActiveSource(st.driveFolderId ? 'gdrive' : 'local_draft');
       }
@@ -2184,18 +2186,26 @@
       return;
     }
 
+    // Desktop 모드: Google Drive API 비활성화 및 로컬 FolderHandles 복원
+    if (st.activeSource === 'gdrive') {
+      global.QSStorage.setActiveSource(st.localFolderName ? 'local_folder' : 'local_draft');
+    }
     const res = await global.QSStorage.checkSavedLocalFolder();
     if (res?.supported && res.hasHandle) {
       if (res.permission === 'granted') {
-        if (badge && !global.QSStorage.getStatus().driveFolderName) badge.textContent = res.name;
+        global.QSStorage.setActiveSource('local_folder');
+        if (badge) badge.textContent = res.name;
         if (btnRestore) btnRestore.style.display = 'none';
       } else {
-        if (badge && !global.QSStorage.getStatus().driveFolderName) badge.textContent = `${res.name} (${t('folderWaiting')})`;
+        if (badge) badge.textContent = `${res.name} (${t('folderWaiting')})`;
         if (btnRestore) {
           btnRestore.style.display = 'inline-flex';
           btnRestore.textContent = `${t('btnRestoreFolderPrefix')}${res.name}`;
         }
       }
+    } else {
+      if (badge) badge.textContent = t('folderUnset');
+      if (btnRestore) btnRestore.style.display = 'none';
     }
     await refreshFolderFiles();
   }
@@ -2207,7 +2217,7 @@
     }
     const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const st = global.QSStorage.getStatus();
-    if (st.activeSource === 'gdrive' && st.online && st.isAuthenticated && st.driveFolderId) {
+    if (isMobile && st.activeSource === 'gdrive' && st.online && st.isAuthenticated && st.driveFolderId) {
       const res = await global.QSStorage.listDriveFiles(st.driveFolderId);
       if (res?.ok) {
         cachedFolderFiles = res.files || [];
@@ -2242,10 +2252,12 @@
     const filtered = cachedFolderFiles.filter((f) => (f.name || '').toLowerCase().includes(keyword));
 
     listEl.innerHTML = '';
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
+    const hasActiveFolder = st && (isMobile ? Boolean(st.driveFolderId) : Boolean(st.localFolderName));
     if (cachedFolderFiles.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-folder-msg';
-      if (!st || (!st.driveFolderId && !st.localFolderName)) {
+      if (!hasActiveFolder) {
         empty.innerHTML = t('emptyFolderGuideHtml');
       } else {
         empty.innerHTML = t('emptyFolderNoJsonHtml');
@@ -2534,11 +2546,12 @@
   async function saveJsonToActiveTarget(baseName, allowConflictPrompt = true) {
     const jsonStr = buildProjectJsonString();
     const st = global.QSStorage?.getStatus?.();
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const cleanBase = baseName.replace(/\.json$/i, '');
     const finalName = `${cleanBase}.json`;
 
-    // 1) Google Drive 활성 모드
-    if (st && st.activeSource === 'gdrive' && st.driveFolderId) {
+    // 1) Google Drive 활성 모드 (모바일/폴드 뷰 전용)
+    if (isMobile && st && st.activeSource === 'gdrive' && st.driveFolderId) {
       if (st.online && st.isAuthenticated) {
         const isSameFile = Boolean(st.currentDriveFileId && currentFileName === finalName);
         const res = await global.QSStorage.saveDriveFile({
@@ -2590,7 +2603,6 @@
     }
 
     // 2) PC 로컬 폴더 연결 모드 (모바일 뷰에서는 미사용)
-    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     if (!isMobile && st && st.activeSource === 'local_folder' && st.localFolderName) {
       const res = await global.QSStorage.saveLocalFolderFile(finalName, jsonStr);
       if (res?.ok) {
@@ -2631,7 +2643,7 @@
   }
 
   async function syncPendingDraftToDrive() {
-    if (!global.QSStorage) return;
+    if (!global.QSStorage || !global.QSMobileShell?.isMobileViewport?.()) return;
     const st = global.QSStorage.getStatus();
     if (!st.online || !st.isAuthenticated || !st.driveFolderId) {
       showToast('Google Drive 연결 및 폴더 선택 후 동기화할 수 있습니다.');
@@ -2642,13 +2654,26 @@
     await saveJsonToActiveTarget(targetName, true);
   }
 
+  async function onUiModeChanged() {
+    if (!global.QSStorage) return;
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
+    const st = global.QSStorage.getStatus();
+    if (isMobile) {
+      global.QSStorage.setActiveSource(st.driveFolderId ? 'gdrive' : 'local_draft');
+    } else {
+      global.QSStorage.setActiveSource(st.localFolderName ? 'local_folder' : 'local_draft');
+    }
+    await checkSavedProjectFolder();
+    setSplitRatio(currentSplitRatio);
+  }
+
   async function handleQuickSaveShortcut() {
     commitCanvasTextEditor();
     commitSelection();
     const st = global.QSStorage?.getStatus?.();
 
     const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
-    if (st && ((st.activeSource === 'gdrive' && st.driveFolderId) || (!isMobile && st.activeSource === 'local_folder' && st.localFolderName))) {
+    if (st && ((isMobile && st.activeSource === 'gdrive' && st.driveFolderId) || (!isMobile && st.activeSource === 'local_folder' && st.localFolderName))) {
       if (currentFileName) {
         await saveJsonToActiveTarget(currentFileName, true);
         return;
@@ -4846,8 +4871,9 @@
       return;
     }
 
+    const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const st = global.QSStorage?.getStatus?.();
-    if (st && st.activeSource === 'gdrive' && st.driveFolderId) {
+    if (isMobile && st && st.activeSource === 'gdrive' && st.driveFolderId) {
       const folderLabel = st.driveFolderName || 'Google Drive';
       if (st.online && st.isAuthenticated) {
         hintEl.textContent = currentLang === 'ja'
@@ -4858,7 +4884,7 @@
           ? `保存先: ローカルドラフト (同期待ち · ${folderLabel})`
           : `저장 대상: 로컬 드래프트 (동기화 대기 · ${folderLabel})`;
       }
-    } else if (!global.QSMobileShell?.isMobileViewport?.() && st && st.activeSource === 'local_folder' && st.localFolderName) {
+    } else if (!isMobile && st && st.activeSource === 'local_folder' && st.localFolderName) {
       hintEl.textContent = currentLang === 'ja'
         ? `保存先: ローカルフォルダ · ${st.localFolderName}`
         : `저장 대상: 로컬 폴더 · ${st.localFolderName}`;
@@ -4874,7 +4900,7 @@
     commitSelection();
     const isMobile = Boolean(global.QSMobileShell?.isMobileViewport?.());
     const st = global.QSStorage?.getStatus?.();
-    const hasDriveTarget = Boolean(st && st.activeSource === 'gdrive' && st.driveFolderId);
+    const hasDriveTarget = Boolean(isMobile && st && st.activeSource === 'gdrive' && st.driveFolderId);
     const hasLocalFolderTarget = Boolean(!isMobile && st && st.activeSource === 'local_folder' && st.localFolderName);
     const targetFmt = (hasDriveTarget || hasLocalFolderTarget || Boolean(currentFileName)) ? 'json' : 'png';
 
@@ -5471,7 +5497,9 @@
           ? global.QSMobileShell.openDriveConflictModal(info)
           : Promise.resolve('cancel')),
         onAuthRequired: () => {
-          showToast('Google Drive 인증이 필요합니다. 프로젝트 메뉴에서 연결해 주세요.');
+          if (global.QSMobileShell?.isMobileViewport?.()) {
+            showToast('Google Drive 인증이 필요합니다. 프로젝트 메뉴에서 연결해 주세요.');
+          }
         }
       });
     }
@@ -5613,6 +5641,7 @@
     buildProjectJsonString,
     generateMergedCanvas,
     syncPendingDraftToDrive,
+    onUiModeChanged,
     showToast
   });
 })(window);

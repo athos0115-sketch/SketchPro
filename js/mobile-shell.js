@@ -57,6 +57,7 @@
 
   function isTouchFirstDevice() {
     return Boolean(
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ||
       (navigator.maxTouchPoints > 0 && !(window.matchMedia && window.matchMedia('(pointer: fine)').matches))
     );
@@ -106,6 +107,12 @@
     applyTierClasses();
     syncState();
     window.dispatchEvent(new Event('resize'));
+    if (typeof window.onUiModeChanged === 'function') {
+      window.onUiModeChanged(getTier());
+    } else {
+      if (typeof window.checkSavedProjectFolder === 'function') window.checkSavedProjectFolder();
+      if (typeof window.refreshFolderFiles === 'function') window.refreshFolderFiles();
+    }
     if (typeof window.requestRender === 'function') window.requestRender();
     if (typeof window.showToast === 'function') window.showToast(UI_MODE_LABELS[next]);
   }
