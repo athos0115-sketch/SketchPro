@@ -2176,8 +2176,7 @@ body.tier-mobile .project-sidebar.mobile-open {
 /* Touch Target >= 44px inside Sidebar & Hide Local/Drive UI per Tier */
 body.tier-mobile #localFolderActionsRow,
 body.tier-mobile #btnRestoreFolder,
-body.tier-desktop #driveConnectPanel,
-body.tier-desktop #btnSyncPendingDrive {
+body.tier-desktop #driveConnectPanel {
   display: none !important;
 }
 

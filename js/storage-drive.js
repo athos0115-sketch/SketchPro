@@ -1,9 +1,9 @@
 /**
- * Quick Sketch Pro - Storage, Autosave & Google Drive Sync Module
- * - IndexedDB QuickSketchProjectDB v2 (FolderHandles + ProjectDrafts)
+ * Quick Sketch Pro - Storage & Google Drive Sync Module
+ * - IndexedDB QuickSketchProjectDB v2 (FolderHandles)
  * - File System Access API (showDirectoryPicker) local folder sync
  * - Google Identity Services (GIS) OAuth + Drive REST API v3 CRUD & Conflict Detection
- * - Graceful offline / GIS unavailable fallback (Local Draft + pendingSync)
+ * - Manual save / load only (beforeunload dirty guard)
  */
 (function (global) {
   'use strict';
@@ -13,14 +13,11 @@
   const STORE_HANDLES = 'FolderHandles';
   const STORE_DRAFTS = 'ProjectDrafts';
   const HANDLE_KEY_LAST_DIR = 'lastProjectDir';
-  const AUTOSAVE_ID = 'current_autosave';
-  const AUTOSAVE_DEBOUNCE_MS = 1000;
 
   const LS_CLIENT_ID = 'qs_gdrive_client_id';
   const LS_FOLDER_ID = 'qs_gdrive_folder_id';
   const LS_FOLDER_NAME = 'qs_gdrive_folder_name';
   const LS_ACTIVE_SOURCE = 'qs_active_source';
-  const LS_PENDING_SYNC = 'qs_pending_sync';
 
   const SS_ACCESS_TOKEN = 'qs_gdrive_access_token';
   const SS_EXPIRES_AT = 'qs_gdrive_expires_at';
@@ -31,8 +28,6 @@
   const TOKEN_REFRESH_BUFFER_MS = 60 * 1000;
 
   let dbPromise = null;
-  let autosaveTimer = null;
-  let autosavePromise = null;
   let lifecycleBound = false;
 
   let localDirHandle = null;
@@ -51,7 +46,6 @@
   const listeners = new Set();
 
   const callbacks = {
-    getProjectJson: null,
     getCurrentMeta: null,
     onStatusChange: null,
     onConflict: null,
@@ -64,8 +58,6 @@
     currentDriveFileId: null,
     currentDriveModifiedTime: null,
     isDirty: false,
-    pendingSync: readLocalStorage(LS_PENDING_SYNC) === '1',
-    lastAutosaveAt: null,
     lastError: null
   };
 
@@ -260,12 +252,10 @@
       driveFolderName: folder.driveFolderName,
       localFolderSupported: isLocalFolderSupported(),
       localFolderName: localDirHandle ? localDirHandle.name : null,
-      pendingSync: Boolean(state.pendingSync),
       activeSource: state.activeSource,
       currentFileName: state.currentFileName,
       currentDriveFileId: state.currentDriveFileId,
       currentDriveModifiedTime: state.currentDriveModifiedTime,
-      lastAutosaveAt: state.lastAutosaveAt,
       isDirty: Boolean(state.isDirty),
       lastError: state.lastError
     };
@@ -309,7 +299,6 @@
     if ('driveModifiedTime' in meta) state.currentDriveModifiedTime = meta.driveModifiedTime || null;
     if ('localFileHandle' in meta) localFileHandle = meta.localFileHandle || null;
     if ('isDirty' in meta) state.isDirty = Boolean(meta.isDirty);
-    if ('pendingSync' in meta) setPendingSync(Boolean(meta.pendingSync), true);
     emitStatus();
   }
 
@@ -320,19 +309,8 @@
       driveFileId: state.currentDriveFileId,
       driveModifiedTime: state.currentDriveModifiedTime,
       localFileHandle: localFileHandle,
-      isDirty: state.isDirty,
-      pendingSync: state.pendingSync
+      isDirty: state.isDirty
     };
-  }
-
-  function setPendingSync(flag, silent) {
-    state.pendingSync = Boolean(flag);
-    writeLocalStorage(LS_PENDING_SYNC, state.pendingSync ? '1' : null);
-    if (!silent) emitStatus();
-  }
-
-  function hasPendingSync() {
-    return Boolean(state.pendingSync);
   }
 
   // --- IndexedDB (QuickSketchProjectDB v2) ---
@@ -392,225 +370,9 @@
     });
   }
 
-  async function idbDelete(storeName, key) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(storeName, 'readwrite');
-      const req = tx.objectStore(storeName).delete(key);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function idbGetAll(storeName) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(storeName, 'readonly');
-      const req = tx.objectStore(storeName).getAll();
-      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  // --- Autosave & ProjectDrafts ---
-  function buildAutosaveRecord(explicitPayload) {
-    const payload = (explicitPayload && typeof explicitPayload === 'object') ? explicitPayload : {};
-    const externalMeta = (typeof callbacks.getCurrentMeta === 'function')
-      ? (callbacks.getCurrentMeta() || {})
-      : {};
-
-    let projectJson = payload.projectJson;
-    if (typeof projectJson !== 'string' && typeof callbacks.getProjectJson === 'function') {
-      try {
-        projectJson = callbacks.getProjectJson();
-      } catch (err) {
-        console.warn('[QSStorage] getProjectJson failed:', err);
-        return null;
-      }
-    }
-    if (typeof projectJson !== 'string' || !projectJson) {
-      return null;
-    }
-
-    const isDirty = ('isDirty' in payload)
-      ? Boolean(payload.isDirty)
-      : (('isDirty' in externalMeta) ? Boolean(externalMeta.isDirty) : state.isDirty);
-
-    return {
-      id: AUTOSAVE_ID,
-      fileName: ('fileName' in payload) ? payload.fileName : (externalMeta.fileName ?? state.currentFileName ?? null),
-      sourceType: payload.sourceType || externalMeta.sourceType || state.activeSource || 'local_draft',
-      driveFileId: ('driveFileId' in payload) ? payload.driveFileId : (externalMeta.driveFileId ?? state.currentDriveFileId ?? null),
-      driveModifiedTime: ('driveModifiedTime' in payload) ? payload.driveModifiedTime : (externalMeta.driveModifiedTime ?? state.currentDriveModifiedTime ?? null),
-      updatedAt: Date.now(),
-      isDirty,
-      pendingSync: ('pendingSync' in payload) ? Boolean(payload.pendingSync) : Boolean(state.pendingSync),
-      projectJson
-    };
-  }
-
-  function scheduleAutosave(explicitPayload) {
-    if (autosaveTimer) {
-      clearTimeout(autosaveTimer);
-      autosaveTimer = null;
-    }
-    autosaveTimer = setTimeout(() => {
-      autosaveTimer = null;
-      flushAutosave(explicitPayload).catch((err) => {
-        console.warn('[QSStorage] debounced autosave failed:', err);
-      });
-    }, AUTOSAVE_DEBOUNCE_MS);
-  }
-
-  async function flushAutosave(explicitPayload) {
-    if (autosaveTimer) {
-      clearTimeout(autosaveTimer);
-      autosaveTimer = null;
-    }
-    const record = buildAutosaveRecord(explicitPayload);
-    if (!record) return null;
-
-    const writeTask = (async () => {
-      try {
-        await idbPut(STORE_DRAFTS, record);
-        state.lastAutosaveAt = record.updatedAt;
-        emitStatus();
-        return record;
-      } catch (err) {
-        console.warn('[QSStorage] flushAutosave failed:', err);
-        return null;
-      }
-    })();
-
-    autosavePromise = writeTask;
-    return writeTask;
-  }
-
-  function setDirty(dirty, explicitPayload) {
+  function setDirty(dirty) {
     state.isDirty = Boolean(dirty);
-    if (state.isDirty) {
-      if (!isOnline() || state.activeSource === 'local_draft') {
-        setPendingSync(true, true);
-      }
-      scheduleAutosave(explicitPayload);
-    } else {
-      if (autosaveTimer) {
-        clearTimeout(autosaveTimer);
-        autosaveTimer = null;
-      }
-      if (explicitPayload && typeof explicitPayload === 'object') {
-        flushAutosave({ ...explicitPayload, isDirty: false }).catch(() => {});
-      } else {
-        flushAutosave({ isDirty: false }).catch(() => {});
-      }
-    }
     emitStatus();
-  }
-
-  function hasMeaningfulProjectContent(projectJson) {
-    if (typeof projectJson !== 'string' || !projectJson.trim()) return false;
-    try {
-      const parsed = JSON.parse(projectJson);
-      if (Array.isArray(parsed.objects) && parsed.objects.length > 0) return true;
-      if (typeof parsed.memoHtml === 'string') {
-        const plain = parsed.memoHtml.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim();
-        if (plain.length > 0) return true;
-      }
-      return false;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  async function getAutosaveDraft() {
-    try {
-      return await idbGet(STORE_DRAFTS, AUTOSAVE_ID);
-    } catch (err) {
-      console.warn('[QSStorage] getAutosaveDraft failed:', err);
-      return null;
-    }
-  }
-
-  async function hasRecoverableDraft() {
-    const draft = await getAutosaveDraft();
-    if (!draft || typeof draft.projectJson !== 'string' || !draft.projectJson.trim()) {
-      return false;
-    }
-    if (!draft.isDirty && !draft.pendingSync) {
-      return false;
-    }
-    return hasMeaningfulProjectContent(draft.projectJson) || Boolean(draft.fileName);
-  }
-
-  async function clearAutosaveDraft() {
-    if (autosaveTimer) {
-      clearTimeout(autosaveTimer);
-      autosaveTimer = null;
-    }
-    try {
-      await idbDelete(STORE_DRAFTS, AUTOSAVE_ID);
-    } catch (err) {
-      console.warn('[QSStorage] clearAutosaveDraft failed:', err);
-    }
-  }
-
-  async function saveLocalDraft(draftInput) {
-    const input = draftInput && typeof draftInput === 'object' ? draftInput : {};
-    const projectJson = typeof input.projectJson === 'string'
-      ? input.projectJson
-      : (typeof callbacks.getProjectJson === 'function' ? callbacks.getProjectJson() : '');
-    if (!projectJson) {
-      throw new Error('저장할 프로젝트 데이터가 없습니다.');
-    }
-    const id = input.id && input.id !== AUTOSAVE_ID
-      ? String(input.id)
-      : `draft_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const record = {
-      id,
-      fileName: input.fileName || state.currentFileName || `Draft_${formatTimestamp()}.json`,
-      sourceType: input.sourceType || 'local_draft',
-      driveFileId: input.driveFileId || null,
-      driveModifiedTime: input.driveModifiedTime || null,
-      updatedAt: Date.now(),
-      isDirty: Boolean(input.isDirty),
-      pendingSync: 'pendingSync' in input ? Boolean(input.pendingSync) : true,
-      projectJson
-    };
-    await idbPut(STORE_DRAFTS, record);
-    emitStatus();
-    return record;
-  }
-
-  async function listLocalDrafts() {
-    try {
-      const all = await idbGetAll(STORE_DRAFTS);
-      return all
-        .filter((d) => d && d.id && d.id !== AUTOSAVE_ID)
-        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    } catch (err) {
-      console.warn('[QSStorage] listLocalDrafts failed:', err);
-      return [];
-    }
-  }
-
-  async function loadLocalDraft(id) {
-    if (!id) return null;
-    try {
-      return await idbGet(STORE_DRAFTS, id);
-    } catch (err) {
-      console.warn('[QSStorage] loadLocalDraft failed:', err);
-      return null;
-    }
-  }
-
-  async function deleteLocalDraft(id) {
-    if (!id) return;
-    try {
-      await idbDelete(STORE_DRAFTS, id);
-      emitStatus();
-    } catch (err) {
-      console.warn('[QSStorage] deleteLocalDraft failed:', err);
-    }
   }
 
   function formatTimestamp() {
@@ -748,8 +510,7 @@
         driveFileId: null,
         driveModifiedTime: null,
         localFileHandle: fileHandle,
-        isDirty: false,
-        pendingSync: false
+        isDirty: false
       });
       return { ok: true, name: file.name, text, lastModified: file.lastModified, handle: fileHandle };
     } catch (err) {
@@ -779,17 +540,7 @@
         driveFileId: null,
         driveModifiedTime: null,
         localFileHandle: handle,
-        isDirty: false,
-        pendingSync: false
-      });
-      await flushAutosave({
-        fileName: finalName,
-        sourceType: 'local_folder',
-        driveFileId: null,
-        driveModifiedTime: null,
-        isDirty: false,
-        pendingSync: false,
-        projectJson: jsonString
+        isDirty: false
       });
       return { ok: true, fileName: finalName, handle };
     } catch (err) {
@@ -1256,8 +1007,7 @@
       driveFileId: metaRes.meta.id,
       driveModifiedTime: metaRes.meta.modifiedTime,
       localFileHandle: null,
-      isDirty: false,
-      pendingSync: false
+      isDirty: false
     });
 
     return {
@@ -1313,17 +1063,7 @@
       sourceType: 'gdrive',
       driveFileId: file.id,
       driveModifiedTime: file.modifiedTime,
-      isDirty: false,
-      pendingSync: false
-    });
-    await flushAutosave({
-      fileName: file.name,
-      sourceType: 'gdrive',
-      driveFileId: file.id,
-      driveModifiedTime: file.modifiedTime,
-      isDirty: false,
-      pendingSync: false,
-      projectJson: jsonString
+      isDirty: false
     });
     return { ok: true, action: 'created', file };
   }
@@ -1348,17 +1088,7 @@
       sourceType: 'gdrive',
       driveFileId: file.id,
       driveModifiedTime: file.modifiedTime,
-      isDirty: false,
-      pendingSync: false
-    });
-    await flushAutosave({
-      fileName: file.name,
-      sourceType: 'gdrive',
-      driveFileId: file.id,
-      driveModifiedTime: file.modifiedTime,
-      isDirty: false,
-      pendingSync: false,
-      projectJson: jsonString
+      isDirty: false
     });
     return { ok: true, action: 'updated', file };
   }
@@ -1409,13 +1139,13 @@
     }
 
     if (!isOnline() || !isGisAvailable()) {
-      setPendingSync(true);
-      await flushAutosave({ projectJson: jsonString, isDirty: true, pendingSync: true });
       return {
         ok: false,
         offlineFallback: true,
         reason: isOnline() ? 'gis_unavailable' : 'offline',
-        message: '오프라인 상태이므로 로컬 드래프트에 자동 저장되었습니다. 온라인 연결 후 동기화하세요.'
+        message: isOnline()
+          ? 'Google 로그인 라이브러리를 불러올 수 없어 Drive에 저장할 수 없습니다. JSON 파일로 내려받아 보관해 주세요.'
+          : '오프라인 상태에서는 Google Drive에 저장할 수 없습니다. JSON 파일로 내려받아 보관해 주세요.'
       };
     }
 
@@ -1505,28 +1235,13 @@
     return { ok: true, fileId };
   }
 
-  // --- Lifecycle Guards (visibilitychange, pagehide, beforeunload, online/offline) ---
+  // --- Lifecycle Guards (beforeunload, online/offline, load) ---
   function bindLifecycleListeners() {
     if (lifecycleBound) return;
     lifecycleBound = true;
 
-    if (global.document) {
-      global.document.addEventListener('visibilitychange', () => {
-        if (global.document.visibilityState === 'hidden' && (state.isDirty || autosaveTimer)) {
-          flushAutosave().catch(() => {});
-        }
-      });
-    }
-
-    global.addEventListener('pagehide', () => {
-      if (state.isDirty || autosaveTimer) {
-        flushAutosave().catch(() => {});
-      }
-    });
-
     global.addEventListener('beforeunload', (e) => {
       if (state.isDirty) {
-        flushAutosave().catch(() => {});
         e.preventDefault();
         e.returnValue = '';
       }
@@ -1547,7 +1262,6 @@
   }
 
   function init(options = {}) {
-    if (typeof options.getProjectJson === 'function') callbacks.getProjectJson = options.getProjectJson;
     if (typeof options.getCurrentMeta === 'function') callbacks.getCurrentMeta = options.getCurrentMeta;
     if (typeof options.onStatusChange === 'function') callbacks.onStatusChange = options.onStatusChange;
     if (typeof options.onConflict === 'function') callbacks.onConflict = options.onConflict;
@@ -1571,19 +1285,6 @@
     setCurrentFileMeta,
     getCurrentFileMeta,
     setDirty,
-    setPendingSync,
-    hasPendingSync,
-
-    // IndexedDB Autosave & Local Drafts
-    scheduleAutosave,
-    flushAutosave,
-    getAutosaveDraft,
-    hasRecoverableDraft,
-    clearAutosaveDraft,
-    saveLocalDraft,
-    listLocalDrafts,
-    loadLocalDraft,
-    deleteLocalDraft,
 
     // Local Folder (File System Access API)
     isLocalFolderSupported,

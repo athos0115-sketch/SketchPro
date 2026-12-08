@@ -1,7 +1,7 @@
 /* ==========================================================================
    Quick Sketch & Markup Pro — Mobile & Fold UI Shell Controller
    Manages 3-Tier responsive shell, Dock drag-scroll, Bottom Sheet / Right Drawer,
-   Mobile popovers/sheets, Ember dirty state, and Google Drive / Autosave UI hooks.
+   Mobile popovers/sheets, Ember dirty state, and Google Drive / Local Folder UI hooks.
    ========================================================================== */
 
 (function () {
@@ -25,19 +25,15 @@
       btnThemeToggleTitle: '테마 전환',
       btnHelpModalTitle: '도움말',
       btnMobileMoreTitle: '더보기',
-      draftRecoveryDefault: '저장되지 않은 로컬 임시 작업이 있습니다.',
-      btnRecoverDraft: '복구하기',
-      btnDiscardDraft: '무시',
-      statusLocalDraft: '로컬 드래프트',
+      statusManualSave: '수동 저장 모드',
       statusLocalFolder: '로컬 폴더 연결됨',
-      statusOfflineDraft: '오프라인 · 로컬 드래프트',
+      statusOfflineManual: '오프라인 · 수동 저장 모드',
       statusDriveConnected: 'Google Drive 연결됨',
       statusLocalFolderAuth: '로컬 폴더 (Drive 인증됨)',
       btnGdriveConnect: 'Drive 연결',
       btnGdriveDisconnect: '연결 해제',
       btnSelectGdriveFolder: 'Drive 폴더 선택',
       btnToggleDriveClientId: 'ID 설정',
-      btnSyncPendingDrive: '동기화',
       gdriveClientIdPlaceholder: 'Google OAuth Client ID 입력...',
       btnSaveGdriveClientId: '저장',
       btnOpenJson: 'JSON 열기',
@@ -131,9 +127,6 @@
       memoLineUnit: '줄',
       calcTabHistory: '이력',
       calcTabKeypad: '키패드',
-      fileNewWork: '새 작업',
-      draftRecoveredToast: '임시 작업을 복구했습니다',
-      draftRecoverErrorToast: '임시 작업 복구 중 오류가 발생했습니다',
       clientIdSavedToast: 'Google Client ID가 저장되었습니다',
       clientIdInvalidToast: 'Client ID 형식을 확인하세요',
       driveConnectFailToast: 'Google Drive 연결을 완료하지 못했습니다',
@@ -144,7 +137,6 @@
       driveNoSubfolders: '하위 폴더가 없습니다. 상단 [이 폴더 선택]으로 지정할 수 있습니다.',
       driveParentPrefix: '상위 폴더: ',
       driveSelectBtn: '선택',
-      driveSyncHintToast: '저장 버튼으로 Google Drive에 동기화할 수 있습니다.',
       conflictFileFallback: '파일'
     },
     ja: {
@@ -160,19 +152,15 @@
       btnThemeToggleTitle: 'テーマ切替',
       btnHelpModalTitle: 'ヘルプ',
       btnMobileMoreTitle: 'その他',
-      draftRecoveryDefault: '未保存のローカル一時作業があります。',
-      btnRecoverDraft: '復元',
-      btnDiscardDraft: '破棄',
-      statusLocalDraft: 'ローカルドラフト',
+      statusManualSave: '手動保存モード',
       statusLocalFolder: 'ローカルフォルダ接続済み',
-      statusOfflineDraft: 'オフライン・ローカルドラフト',
+      statusOfflineManual: 'オフライン・手動保存モード',
       statusDriveConnected: 'Google Drive 接続済み',
       statusLocalFolderAuth: 'ローカルフォルダ (Drive 認証済み)',
       btnGdriveConnect: 'Drive 接続',
       btnGdriveDisconnect: '接続解除',
       btnSelectGdriveFolder: 'Drive フォルダ選択',
       btnToggleDriveClientId: 'ID設定',
-      btnSyncPendingDrive: '同期',
       gdriveClientIdPlaceholder: 'Google OAuth Client ID を入力...',
       btnSaveGdriveClientId: '保存',
       btnOpenJson: 'JSONを開く',
@@ -266,9 +254,6 @@
       memoLineUnit: '行',
       calcTabHistory: '履歴',
       calcTabKeypad: 'キーパッド',
-      fileNewWork: '新規作業',
-      draftRecoveredToast: '一時作業を復元しました',
-      draftRecoverErrorToast: '一時作業の復元中にエラーが発生しました',
       clientIdSavedToast: 'Google Client ID を保存しました',
       clientIdInvalidToast: 'Client ID の形式を確認してください',
       driveConnectFailToast: 'Google Drive への接続を完了できませんでした',
@@ -279,7 +264,6 @@
       driveNoSubfolders: 'サブフォルダがありません。上部の [このフォルダを選択] で指定できます。',
       driveParentPrefix: '親フォルダ: ',
       driveSelectBtn: '選択',
-      driveSyncHintToast: '保存ボタンから Google Drive へ同期できます。',
       conflictFileFallback: 'ファイル'
     }
   };
@@ -329,7 +313,6 @@
   let cachedDriveFolders = [];
   let driveFolderStack = [{ id: 'root', name: shellT('driveRootName') }];
   let driveFolderSearchTimer = null;
-  let pendingAutosaveDraft = null;
   let lastViewportWidth = window.innerWidth;
   let baseViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
@@ -983,7 +966,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Google Drive & Local Draft UI Bindings (QSStorage Contract)
+     7. Google Drive & Local Folder UI Bindings (QSStorage Contract)
      ------------------------------------------------------------------------ */
   function updateStorageStatusUI(status) {
     if (!status) return;
@@ -992,7 +975,6 @@
     const dot = $('gdriveStatusDot');
     const btnConn = $('btnGdriveConnect');
     const btnDisc = $('btnGdriveDisconnect');
-    const btnSync = $('btnSyncPendingDrive');
     const folderBadge = $('folderNameBadge');
     const clientInput = $('gdriveClientIdInput');
 
@@ -1007,7 +989,7 @@
       badge.classList.remove('connected', 'offline');
       if (!status.online) {
         badge.classList.add('offline');
-        text.textContent = shellT('statusOfflineDraft');
+        text.textContent = shellT('statusOfflineManual');
       } else if (status.mode === 'gdrive' && status.isAuthenticated) {
         badge.classList.add('connected');
         text.textContent = shellT('statusDriveConnected');
@@ -1015,13 +997,12 @@
         badge.classList.add('connected');
         text.textContent = status.isAuthenticated ? shellT('statusLocalFolderAuth') : shellT('statusLocalFolder');
       } else {
-        text.textContent = shellT('statusLocalDraft');
+        text.textContent = shellT('statusManualSave');
       }
     }
 
     if (btnConn) btnConn.style.display = status.isAuthenticated ? 'none' : 'inline-flex';
     if (btnDisc) btnDisc.style.display = status.isAuthenticated ? 'inline-flex' : 'none';
-    if (btnSync) btnSync.style.display = status.pendingSync && status.online && status.isAuthenticated ? 'inline-flex' : 'none';
 
     if (folderBadge) {
       if (status.driveFolderName) folderBadge.textContent = status.driveFolderName;
@@ -1247,13 +1228,6 @@
     return `${name}이(가) 다른 기기에서 수정되었습니다. (원격: ${time})`;
   }
 
-  function formatDraftBannerText(fileName) {
-    if (currentShellLang === 'ja') {
-      return `未保存の一時作業("${fileName}")が残っています。`;
-    }
-    return `미저장 임시 작업("${fileName}")이 남아 있습니다.`;
-  }
-
   function openDriveConflictModal(info) {
     const modal = $('driveConflictModal');
     if (!modal) return Promise.resolve('cancel');
@@ -1285,70 +1259,9 @@
     }
   }
 
-  function showDraftRecoveryBanner(draft) {
-    pendingAutosaveDraft = draft;
-    const banner = $('draftRecoveryBanner');
-    const text = $('draftRecoveryText');
-    if (!banner) return;
-    if (text) {
-      text.textContent = draft?.fileName
-        ? formatDraftBannerText(draft.fileName)
-        : shellT('draftRecoveryDefault');
-    }
-    banner.classList.add('open');
-  }
-
-  function hideDraftRecoveryBanner() {
-    pendingAutosaveDraft = null;
-    $('draftRecoveryBanner')?.classList.remove('open');
-  }
-
-  async function recoverAutosaveDraft() {
-    const draft = pendingAutosaveDraft || (await window.QSStorage?.getAutosaveDraft?.());
-    if (draft?.projectJson && typeof window.applyLoadedProjectData === 'function') {
-      try {
-        await window.applyLoadedProjectData(draft.projectJson);
-        if (draft.fileName && $('activeFileNameText')) $('activeFileNameText').textContent = draft.fileName;
-        if (window.QSStorage?.setCurrentFileMeta) {
-          window.QSStorage.setCurrentFileMeta({
-            fileName: draft.fileName || shellT('fileNewWork'),
-            sourceType: draft.sourceType || 'local_draft',
-            driveFileId: draft.driveFileId || null,
-            driveModifiedTime: draft.driveModifiedTime || null,
-            isDirty: Boolean(draft.isDirty)
-          });
-        }
-        hideDraftRecoveryBanner();
-        syncState();
-        if (typeof window.showToast === 'function') {
-          window.showToast(shellT('draftRecoveredToast'));
-        }
-      } catch (err) {
-        if (typeof window.showToast === 'function') {
-          window.showToast(shellT('draftRecoverErrorToast'));
-        }
-      }
-      return;
-    }
-    hideDraftRecoveryBanner();
-  }
-
-  async function discardAutosaveDraft() {
-    await window.QSStorage?.clearAutosaveDraft?.();
-    hideDraftRecoveryBanner();
-  }
-
   async function refreshActiveSourceFiles() {
     if (typeof window.refreshFolderFiles === 'function') {
       await window.refreshFolderFiles();
-    }
-  }
-
-  async function syncPendingToDrive() {
-    if (typeof window.syncPendingDraftToDrive === 'function') {
-      await window.syncPendingDraftToDrive();
-    } else if (typeof window.showToast === 'function') {
-      window.showToast(shellT('driveSyncHintToast'));
     }
   }
 
@@ -1387,12 +1300,6 @@
     if (calcBtn) {
       const showHist = Boolean($('calcFloatingWin')?.classList.contains('mobile-show-history'));
       calcBtn.textContent = showHist ? shellT('calcTabKeypad') : shellT('calcTabHistory');
-    }
-
-    if ($('draftRecoveryBanner')?.classList.contains('open') && $('draftRecoveryText')) {
-      $('draftRecoveryText').textContent = pendingAutosaveDraft?.fileName
-        ? formatDraftBannerText(pendingAutosaveDraft.fileName)
-        : shellT('draftRecoveryDefault');
     }
 
     updateDriveFolderNavUI(Boolean($('driveFolderSearchInput')?.value?.trim()));
@@ -1484,12 +1391,7 @@
     closeDriveFolderModal,
     openDriveConflictModal,
     resolveDriveConflict,
-    showDraftRecoveryBanner,
-    hideDraftRecoveryBanner,
-    recoverAutosaveDraft,
-    discardAutosaveDraft,
-    refreshActiveSourceFiles,
-    syncPendingToDrive
+    refreshActiveSourceFiles
   };
 
   if (document.readyState === 'loading') {

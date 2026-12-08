@@ -3,7 +3,7 @@
  * - Personal_Notepad.html v4.4 비즈니스 로직 및 .json 스키마 100% 상호 호환
  * - PointerEvent 단일 입력 파이프라인 (1핑거 드로잉/선택 + 2핑거 핀치줌/패닝 + 리사이저/계산기)
  * - getComputedStyle 기반 캔버스 폰트 해석, theme 복원, XSS 방어, 전체 높이 PNG 병합
- * - QSStorage (IndexedDB v2 + 로컬 폴더 + Google Drive) 및 QSMobileShell 연동
+ * - QSStorage (수동 저장 · 로컬 폴더 · Google Drive) 및 QSMobileShell 연동
  */
 (function (global) {
   'use strict';
@@ -69,7 +69,7 @@
       btnRestoreFolderPrefix: '폴더 재연결: ',
       searchPlaceholder: '파일 이름 검색...',
       sidebarFooterHtml: '<b>Ctrl + S</b> : 즉시 저장<br><b>F2</b> : 파일/레이어 이름 변경',
-      emptyFolderGuideHtml: 'Google Drive 연결 또는 폴더 지정을 통해<br>세이브 파일(.json)을 불러오고<br>PC와 이어서 작업할 수 있습니다.',
+      emptyFolderGuideHtml: 'Google Drive 연결, 폴더 지정 또는 JSON 열기를 통해<br>세이브 파일(.json)을 불러오고<br>PC와 이어서 작업할 수 있습니다.',
       emptyFolderNoJsonHtml: '저장된 <b>.json</b> 파일이 없습니다.<br><br>작업 후 저장을 눌러<br>첫 파일을 만들어 보세요.',
       emptySearchMsg: '검색어와 일치하는 파일이 없습니다.',
       btnScreenCapture: '화면 캡처',
@@ -220,7 +220,7 @@
       btnRestoreFolderPrefix: '再接続: ',
       searchPlaceholder: 'ファイル名を検索...',
       sidebarFooterHtml: '<b>Ctrl + S</b> : 即座に保存<br><b>F2</b> : 名前変更',
-      emptyFolderGuideHtml: 'Google Drive 接続またはフォルダ指定で<br>保存ファイル(.json)を一覧表示し<br>PCと作業を継続できます。',
+      emptyFolderGuideHtml: 'Google Drive 接続・フォルダ指定・JSONを開くから<br>保存ファイル(.json)を読み込み<br>PCと作業を継続できます。',
       emptyFolderNoJsonHtml: '<b>.json</b> ファイルがまだありません。<br><br>作業後に保存を押して<br>最初のファイルを作成しましょう。',
       emptySearchMsg: '一致するファイルがありません。',
       btnScreenCapture: '画面キャプチャ',
@@ -2131,7 +2131,7 @@
     showToast(currentLang === 'ja' ? '選択したオブジェクトを削除しました。' : '선택한 객체가 삭제되었습니다.');
   }
 
-  // --- 12. 프로젝트 폴더 / Google Drive / 로컬 드래프트 관리 (QSStorage 브리지) ---
+  // --- 12. 프로젝트 폴더 / Google Drive 수동 관리 (QSStorage 브리지) ---
   let currentFileHandle = null;
   let currentFileName = null;
   let cachedFolderFiles = [];
@@ -2152,8 +2152,8 @@
   async function selectProjectFolder() {
     if (!global.QSStorage?.isLocalFolderSupported?.()) {
       showToast(currentLang === 'ja'
-        ? 'このブラウザではローカルフォルダ選択に対応していません。Google Driveまたはローカルドラフトをご利用ください。'
-        : '이 브라우저에서는 로컬 폴더 선택을 지원하지 않습니다. Google Drive 또는 로컬 드래프트를 이용하세요.');
+        ? 'このブラウザではローカルフォルダ選択に対応していません。Google Driveまたはファイル読込・ダウンロードをご利用ください。'
+        : '이 브라우저에서는 로컬 폴더 선택을 지원하지 않습니다. Google Drive 또는 파일 열기/다운로드를 이용하세요.');
       return;
     }
     const res = await global.QSStorage.selectLocalFolder();
@@ -2253,15 +2253,8 @@
       renderFolderFileList();
       return;
     }
-    // 오프라인 또는 기본 폴백: 로컬 드래프트 목록 표시
-    const drafts = await global.QSStorage.listLocalDrafts();
-    cachedFolderFiles = (drafts || []).map((d) => ({
-      id: d.id,
-      name: d.fileName || 'Draft.json',
-      lastModified: d.updatedAt || Date.now(),
-      sourceType: 'local_draft',
-      pendingSync: !!d.pendingSync
-    }));
+    // 미연결 또는 오프라인 시 빈 목록 표시 (안내 문구 노출)
+    cachedFolderFiles = [];
     renderFolderFileList();
   }
 
@@ -2316,9 +2309,8 @@
 
       const metaDiv = document.createElement('div');
       metaDiv.className = 'file-item-meta tabular';
-      const srcTag = f.sourceType === 'gdrive' ? 'Drive' : (f.sourceType === 'local_folder' ? 'Local' : 'Draft');
-      const pendingTag = f.pendingSync ? (currentLang === 'ja' ? ' · 待機' : ' · 대기') : '';
-      metaDiv.textContent = `${dateStr} · ${srcTag}${pendingTag}`;
+      const srcTag = f.sourceType === 'gdrive' ? 'Drive' : 'Local';
+      metaDiv.textContent = `${dateStr} · ${srcTag}`;
 
       infoDiv.appendChild(nameDiv);
       infoDiv.appendChild(metaDiv);
@@ -2375,24 +2367,6 @@
     if (entry.sourceType === 'local_folder' && entry.handle) {
       await loadFileFromProjectFolder(entry.handle, entry.name);
       if (global.QSMobileShell?.isMobileViewport?.()) global.QSMobileShell.toggleProjectDrawer(false);
-      return;
-    }
-    if (entry.sourceType === 'local_draft' && entry.id) {
-      const draft = await global.QSStorage.loadLocalDraft(entry.id);
-      if (!draft?.projectJson) return;
-      await applyLoadedProjectData(draft.projectJson);
-      currentFileHandle = null;
-      currentFileName = draft.fileName;
-      global.QSStorage.setCurrentFileMeta({
-        fileName: draft.fileName,
-        sourceType: 'local_draft',
-        driveFileId: draft.driveFileId || null,
-        driveModifiedTime: draft.driveModifiedTime || null,
-        isDirty: false
-      });
-      markClean();
-      if (global.QSMobileShell?.isMobileViewport?.()) global.QSMobileShell.toggleProjectDrawer(false);
-      await refreshFolderFiles();
     }
   }
 
@@ -2413,18 +2387,6 @@
     }
     if (entry.sourceType === 'local_folder' && entry.handle) {
       await renameProjectFile(entry.handle, entry.name);
-      return;
-    }
-    if (entry.sourceType === 'local_draft' && entry.id) {
-      const draft = await global.QSStorage.loadLocalDraft(entry.id);
-      if (!draft) return;
-      const newName = inputName.trim().toLowerCase().endsWith('.json') ? inputName.trim() : `${inputName.trim()}.json`;
-      await global.QSStorage.saveLocalDraft({ ...draft, fileName: newName });
-      if (currentFileName === entry.name) {
-        currentFileName = newName;
-        updateFileStatusUI();
-      }
-      await refreshFolderFiles();
     }
   }
 
@@ -2444,15 +2406,6 @@
     }
     if (entry.sourceType === 'local_folder') {
       await deleteProjectFile(entry.name);
-      return;
-    }
-    if (entry.sourceType === 'local_draft' && entry.id) {
-      await global.QSStorage.deleteLocalDraft(entry.id);
-      if (currentFileName === entry.name) {
-        currentFileName = null;
-        markDirty();
-      }
-      await refreshFolderFiles();
     }
   }
 
@@ -2512,8 +2465,7 @@
       driveFileId: null,
       driveModifiedTime: null,
       localFileHandle: null,
-      isDirty: false,
-      pendingSync: false
+      isDirty: false
     });
     syncGridAndSnapDefaultsWithCanvas(true);
     markClean();
@@ -2615,24 +2567,7 @@
         }
       }
 
-      // 오프라인 또는 인증 미연결 시 로컬 드래프트로 안전 폴백
-      await global.QSStorage.saveLocalDraft({
-        fileName: finalName,
-        sourceType: 'local_draft',
-        driveFileId: st.currentDriveFileId || null,
-        driveModifiedTime: st.currentDriveModifiedTime || null,
-        isDirty: false,
-        pendingSync: true,
-        projectJson: jsonStr
-      });
-      currentFileName = finalName;
-      global.QSStorage.setPendingSync(true);
-      markClean();
-      await refreshFolderFiles();
-      showToast(currentLang === 'ja'
-        ? `オフラインローカルドラフト [${finalName}] に一時保存しました。`
-        : `오프라인 로컬 드래프트 [${finalName}]에 임시 저장되었습니다.`);
-      return true;
+      // 오프라인 또는 인증 미연결 시 .json 파일 다운로드 폴백
     }
 
     // 2) PC 로컬 폴더 연결 모드 (모바일 뷰에서는 미사용)
@@ -2651,16 +2586,7 @@
       if (res?.message) showToast(res.message);
     }
 
-    // 3) 기본 로컬 드래프트 저장 + 파일 다운로드
-    if (global.QSStorage) {
-      await global.QSStorage.saveLocalDraft({
-        fileName: finalName,
-        sourceType: 'local_draft',
-        isDirty: false,
-        pendingSync: false,
-        projectJson: jsonStr
-      });
-    }
+    // 3) 기본 수동 .json 파일 다운로드
     const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2675,20 +2601,6 @@
     await refreshFolderFiles();
     showToast(currentLang === 'ja' ? `[${finalName}] 保存完了` : `[${finalName}] 저장 완료`);
     return true;
-  }
-
-  async function syncPendingDraftToDrive() {
-    if (!global.QSStorage || !global.QSMobileShell?.isMobileViewport?.()) return;
-    const st = global.QSStorage.getStatus();
-    if (!st.online || !st.isAuthenticated || !st.driveFolderId) {
-      showToast(currentLang === 'ja'
-        ? 'Google Drive接続およびフォルダ選択後に同期できます。'
-        : 'Google Drive 연결 및 폴더 선택 후 동기화할 수 있습니다.');
-      return;
-    }
-    const targetName = currentFileName || `Workspace_${getFormattedTimestamp()}.json`;
-    global.QSStorage.setActiveSource('gdrive');
-    await saveJsonToActiveTarget(targetName, true);
   }
 
   async function onUiModeChanged() {
@@ -4921,8 +4833,8 @@
           : `저장 대상: Google Drive · ${folderLabel}`;
       } else {
         hintEl.textContent = currentLang === 'ja'
-          ? `保存先: ローカルドラフト (同期待ち · ${folderLabel})`
-          : `저장 대상: 로컬 드래프트 (동기화 대기 · ${folderLabel})`;
+          ? `保存先: ファイルダウンロード (.json) (オフライン · ${folderLabel})`
+          : `저장 대상: 파일 다운로드 (.json) (오프라인 · ${folderLabel})`;
       }
     } else if (!isMobile && st && st.activeSource === 'local_folder' && st.localFolderName) {
       hintEl.textContent = currentLang === 'ja'
@@ -4930,8 +4842,8 @@
         : `저장 대상: 로컬 폴더 · ${st.localFolderName}`;
     } else {
       hintEl.textContent = currentLang === 'ja'
-        ? '保存先: ローカルドラフト + ファイルダウンロード (.json)'
-        : '저장 대상: 로컬 드래프트 + 파일 다운로드 (.json)';
+        ? '保存先: ファイルダウンロード (.json)'
+        : '저장 대상: 파일 다운로드 (.json)';
     }
   }
 
@@ -5098,7 +5010,6 @@
         currentFileName = file.name;
         global.QSStorage?.setCurrentFileMeta?.({
           fileName: file.name,
-          sourceType: 'local_draft',
           driveFileId: null,
           driveModifiedTime: null,
           localFileHandle: null,
@@ -5528,7 +5439,6 @@
 
     if (global.QSStorage?.init) {
       global.QSStorage.init({
-        getProjectJson: () => buildProjectJsonString({ commit: false }),
         getCurrentMeta: () => ({
           fileName: currentFileName,
           isDirty
@@ -5553,35 +5463,6 @@
     applyLanguageUI();
 
     await checkSavedProjectFolder();
-
-    if (global.QSStorage?.hasRecoverableDraft) {
-      const hasDraft = await global.QSStorage.hasRecoverableDraft();
-      if (hasDraft) {
-        const draft = await global.QSStorage.getAutosaveDraft();
-        if (draft && global.QSMobileShell?.showDraftRecoveryBanner) {
-          global.QSMobileShell.showDraftRecoveryBanner(draft);
-          const recoverBtn = document.getElementById('btnRecoverDraft');
-          if (recoverBtn && !recoverBtn.dataset.coreSyncBound) {
-            recoverBtn.dataset.coreSyncBound = '1';
-            recoverBtn.addEventListener('click', () => {
-              currentFileHandle = null;
-              currentFileName = draft.fileName || null;
-              global.QSStorage.setCurrentFileMeta({
-                fileName: currentFileName,
-                sourceType: draft.sourceType || 'local_draft',
-                driveFileId: draft.driveFileId || null,
-                driveModifiedTime: draft.driveModifiedTime || null,
-                localFileHandle: null,
-                isDirty: Boolean(draft.isDirty),
-                pendingSync: Boolean(draft.pendingSync)
-              });
-              isDirty = Boolean(draft.isDirty);
-              updateFileStatusUI();
-            });
-          }
-        }
-      }
-    }
 
     setTimeout(() => {
       if (global.QSMobileShell?.isMobileViewport?.()) {
@@ -5682,7 +5563,6 @@
     applyLoadedProjectData,
     buildProjectJsonString,
     generateMergedCanvas,
-    syncPendingDraftToDrive,
     onUiModeChanged,
     showToast
   });

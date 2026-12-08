@@ -167,22 +167,13 @@
           <button type="button" class="tool-btn" onclick="QSMobileShell.isMobileViewport() ? QSMobileShell.toggleProjectDrawer(false) : toggleSidebar(false)" data-i18n="btnCollapseSidebar">접기</button>
         </div>
 
-        <!-- Local Draft Recovery Banner -->
-        <div class="draft-recovery-banner" id="draftRecoveryBanner">
-          <span id="draftRecoveryText" data-i18n="draftRecoveryDefault">저장되지 않은 로컬 임시 작업이 있습니다.</span>
-          <div class="sidebar-btn-row">
-            <button type="button" class="tool-btn cta" id="btnRecoverDraft" onclick="QSMobileShell.recoverAutosaveDraft()" data-i18n="btnRecoverDraft">복구하기</button>
-            <button type="button" class="tool-btn ghost" id="btnDiscardDraft" onclick="QSMobileShell.discardAutosaveDraft()" data-i18n="btnDiscardDraft">무시</button>
-          </div>
-        </div>
-
         <div class="sidebar-actions">
           <!-- Storage Source Switch & Google Drive Connection -->
           <div class="drive-connect-panel" id="driveConnectPanel">
             <div class="drive-status-row">
               <span class="drive-status-badge" id="gdriveStatusBadge">
                 <span class="static-dot gold" id="gdriveStatusDot"></span>
-                <span id="gdriveStatusText" data-i18n="statusLocalDraft">로컬 드래프트</span>
+                <span id="gdriveStatusText" data-i18n="statusManualSave">수동 저장 모드</span>
               </span>
               <div style="display:flex; gap:4px;">
                 <button type="button" class="tool-btn cta" id="btnGdriveConnect" onclick="QSMobileShell.connectGoogleDrive()" style="min-height:28px; padding:0 8px;" data-i18n="btnGdriveConnect">Drive 연결</button>
@@ -193,7 +184,6 @@
             <div class="sidebar-btn-row">
               <button type="button" class="tool-btn ghost" id="btnSelectGdriveFolder" onclick="QSMobileShell.openDriveFolderPicker()" data-i18n="btnSelectGdriveFolder">Drive 폴더 선택</button>
               <button type="button" class="tool-btn ghost" id="btnToggleDriveClientId" onclick="QSMobileShell.toggleDriveClientIdRow()" data-i18n="btnToggleDriveClientId">ID 설정</button>
-              <button type="button" class="tool-btn ghost" id="btnSyncPendingDrive" onclick="QSMobileShell.syncPendingToDrive()" style="display:none;" data-i18n="btnSyncPendingDrive">동기화</button>
             </div>
 
             <div class="drive-client-row" id="driveClientRow">
